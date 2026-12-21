@@ -154,16 +154,14 @@ dialog .row .btn{flex:1}
 .pli b{display:block}.pli small{color:var(--mu)}
 .pli .cb{margin:6px 0 0}
 #agList{flex:none;min-height:0}
-@media(min-width:920px){
-  body{padding-left:272px}
-  #side{transform:none!important;z-index:4}
-  #menuBtn{display:none}
-  .menu{left:calc(50% + 136px)}
-}
+.side.open{transform:none;box-shadow:12px 0 36px rgba(0,0,0,.14)}
+.side.right.open{box-shadow:-12px 0 36px rgba(0,0,0,.14)}
+#sideEdge{position:fixed;inset:0 auto 0 0;width:16px;z-index:11;display:none}
+@media(hover:hover)and (pointer:fine){#sideEdge{display:block}}
 </style>
 </head>
 <body>
-<div id="scrim"></div><div id="toast"></div>
+<div id="scrim"></div><div id="sideEdge"></div><div id="toast"></div>
 
 <div id="auth"><div class="ab">
  <h2><b>Baxti</b> AI</h2>
@@ -271,7 +269,6 @@ dialog .row .btn{flex:1}
   <input class="fi" id="usBud" type="number" min="0" step="0.5" placeholder="Oylik byudjet, $ (0 = cheklovsiz)">
   <textarea class="fi" id="usPr" rows="3" placeholder="Narxlar ($ / 1M token). Har qatorda: model | kirish | chiqish"></textarea>
   <button class="btn g" id="usSave">Saqlash</button>
-  <button class="btn g" id="gai">🔎 Google AI Mode'da ochish</button>
 </aside>
 
 <header>
@@ -1021,6 +1018,17 @@ document.addEventListener('click',e=>{const m=$('#menu');if(m.classList.contains
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 $('#mq').oninput=renderMenu;
 $('#menuBtn').onclick=()=>{closeAll();$('#side').classList.add('open');$('#scrim').classList.add('open')};
+(()=>{
+ let st;const s=$('#side'),ed=$('#sideEdge'),mb=$('#menuBtn');
+ const show=()=>{clearTimeout(st);if(!$('#agp').classList.contains('open'))s.classList.add('open')};
+ const hide=()=>{clearTimeout(st);st=setTimeout(()=>{if(!$('#scrim').classList.contains('open'))s.classList.remove('open')},220)};
+ if(window.matchMedia('(hover:hover) and (pointer:fine)').matches){
+  ed.addEventListener('mouseenter',show);
+  mb.addEventListener('mouseenter',show);
+  s.addEventListener('mouseenter',show);
+  s.addEventListener('mouseleave',hide);
+ }
+})();
 $('#agBtn').onclick=()=>{closeAll();$('#agp').classList.add('open');$('#scrim').classList.add('open')};
 $('#scrim').onclick=closeAll;
 $('#newChat').onclick=()=>{newChat();closeAll()};
@@ -1091,7 +1099,6 @@ $('#cnAdd').onclick=()=>{
  if(o.headers){try{JSON.parse(o.headers)}catch(e){toast("Headers to'g'ri JSON emas");return}}
  (cfg.conns=cfg.conns||[]).push(o);['#cnN','#cnD','#cnU','#cnH'].forEach(i=>$(i).value='');saveCfg();renderConns();
 };
-$('#gai').onclick=()=>window.open('https://www.google.com/search?udm=50&q='+encodeURIComponent($('#inp').value||''),'_blank');
 const memText=()=>(cfg.memory||[]).length?"Foydalanuvchi haqida eslab qolingan faktlar:\n- "+cfg.memory.join('\n- '):'';
 /* ----- vositalar (konnektor + MCP) ----- */
 const mcpReady=new WeakSet();
