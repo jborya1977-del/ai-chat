@@ -104,15 +104,20 @@ language sql security definer set search_path = public as $$
 $$;
 create or replace function public.doc_put(p_id text, p_key text, p_state text)
 returns void
-language sql security definer set search_path = public as $$
-  update public.docs set state = p_state, updated_at = now() where id = p_id and key = p_key
+language plpgsql security definer set search_path = public as $$
+begin
+  if length(p_state) > 2000000 then
+    raise exception 'Hujjat hajmi limitdan oshdi (max 2MB)';
+  end if;
+  update public.docs set state = p_state, updated_at = now() where id = p_id and key = p_key;
+end;
 $$;
 grant execute on function public.doc_get(text, text) to anon, authenticated;
 grant execute on function public.doc_put(text, text, text) to anon, authenticated;
 
 -- ===== Server rejimidagi rejalashtirilgan vazifalar (ixtiyoriy) =====
 create table if not exists public.task_runs (
-  user_id uuid not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
   task_id text not null,
   day date not null,
   primary key (user_id, task_id, day)
