@@ -302,12 +302,23 @@ function md(t){
 const b2d=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(b)});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function dl(b,n){const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),10000)}
-let curAud=null,curAudUrl=null,curSpDone=null;
+const audEl=new Audio();audEl.playsInline=true;audEl.setAttribute('playsinline','');
+const SILENT_WAV='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+let curAudUrl=null,curSpDone=null,fromMic=false;
+function unlockAudio(){
+ try{
+  if(audEl.paused){
+   audEl.src=SILENT_WAV;audEl.muted=true;
+   const p=audEl.play();
+   if(p&&p.then)p.then(()=>{audEl.pause();audEl.muted=false}).catch(()=>{audEl.muted=false});
+  }
+ }catch(e){}
+}
 function cleanSpeech(t){
  return String(t||'').replace(/```[\s\S]*?```/g,' kod bloki ').replace(/https?:\/\/\S+/g,'').replace(/[*#`_~>|\[\]]/g,' ').replace(/\s+/g,' ').trim().slice(0,2500);
 }
 function stopSpeak(){
- if(curAud){try{curAud.pause();curAud.src=''}catch(e){}curAud=null}
+ try{audEl.onended=audEl.onerror=null;audEl.pause();audEl.removeAttribute('src');audEl.load()}catch(e){}
  if(curAudUrl){try{URL.revokeObjectURL(curAudUrl)}catch(e){}curAudUrl=null}
  try{speechSynthesis.cancel()}catch(e){}
  if(curSpDone){const fn=curSpDone;curSpDone=null;fn()}
@@ -335,10 +346,10 @@ async function speak(t,voice){
  const txt=cleanSpeech(t);if(!txt)return;
  try{
   const blob=await fetchUzTts(txt,voice||pickVoice());
-  const url=URL.createObjectURL(blob),au=new Audio(url);
-  curAud=au;curAudUrl=url;
-  au.onended=au.onerror=()=>stopSpeak();
-  await au.play();
+  const url=URL.createObjectURL(blob);
+  curAudUrl=url;audEl.muted=false;audEl.src=url;audEl.currentTime=0;
+  audEl.onended=audEl.onerror=()=>stopSpeak();
+  await audEl.play();
  }catch(e){
   brwSpeak(txt);
  }
@@ -494,29 +505,46 @@ function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtim
 const defCfg=()=>({agents:[],skills:[],conns:[],mcps:[],memory:[],shares:{},gcid:'',prompts:[],tasks:[],usage:{},budget:0,prices:'',bi:{skills:{},tools:{}},sys:'',tv:''});
 const allAgents=()=>VIRT.concat(cfg.agents||[]);
 const AUTO_S={a:{id:'auto',name:'Avto',kind:'auto'},m:{id:'best',name:'✨ Avto'}};
+const badM={};
+function tierOf(id){
+ id=id.toLowerCase();
+ if(/flash-lite|nano|mini/.test(id))return'lite';
+ if(/flash/.test(id))return'flash';
+ if(/gemma/.test(id))return'gemma';
+ if(/pro|opus|sonnet|reasoner|carbon|neon/.test(id))return'pro';
+ return'other';
+}
 function pickBest(mo,text,hasImg){
  const hard=['code','app','office','team'].includes(mo)||(text&&text.length>350)||/masala|tenglama|integral|hosila|isbot|tahlil|kod|algoritm|dastur|sql|python|javascript|arxitektura|reja|taqdimot|excel/i.test(text||'');
- const list=[];
+ const now=Date.now(),list=[];
  allAgents().forEach(a=>(a.models||[]).filter(m=>(m.c||'chat')==='chat').forEach(m=>{
-  const id=m.id.toLowerCase();let sc=a.key?60:15;
+  const id=m.id.toLowerCase(),k=a.id+'|'+m.id;
+  let sc=a.key?65:18;
+  if(badM[k]&&badM[k]>now)sc-=200;
   if(/gemma/.test(id))sc-=25;
-  if(/preview|exp|3\.6/.test(id))sc-=6;
+  if(/preview|exp/.test(id))sc-=22;
+  if(/3\.6/.test(id))sc-=8;
   if(hard){
-   if(/pro|sonnet|opus|gpt-5(?!.*nano)|gpt-4o(?!-mini)|carbon|neon|reasoner|\bo[34]\b/.test(id))sc+=40;
-   else if(/3\.8-flash|flash-latest|deepseek-chat|claude|gemini-[34]/.test(id))sc+=30;
-   else if(/flash|nano|mini/.test(id))sc+=18;
+   if(/3\.8-flash|flash-latest/.test(id))sc+=44;
+   else if(/pro|sonnet|opus|gpt-5(?!.*nano)|gpt-4o(?!-mini)|carbon|neon|reasoner|\bo[34]\b/.test(id))sc+=40;
+   else if(/deepseek-chat|claude|gemini-[34]/.test(id))sc+=32;
+   else if(/flash|nano|mini/.test(id))sc+=22;
   }else{
-   if(/3\.8-flash|flash-latest/.test(id))sc+=45;
-   else if(/flash-lite|flash|gpt-5\.4-nano|gpt-4o-mini|deepseek-chat/.test(id))sc+=35;
-   else if(/sonnet|pro|gpt-5|gpt-4o|claude/.test(id))sc+=25;
+   if(/3\.8-flash|flash-latest/.test(id))sc+=48;
+   else if(/flash-lite|flash|gpt-5\.4-nano|gpt-4o-mini|deepseek-chat/.test(id))sc+=36;
+   else if(/sonnet|pro|gpt-5|gpt-4o|claude/.test(id))sc+=24;
   }
   if(hasImg){if(/gemini|gpt-[45]|claude|vision|4o/.test(id))sc+=35;else if(/deepseek/.test(id))sc-=30}
-  list.push({a,m,sc});
+  list.push({a,m,sc,k,b:a.id+'|'+tierOf(id)});
  }));
  list.sort((x,y)=>y.sc-x.sc);
- const out=[],seen=new Set();
- for(const x of list){const k=x.a.id+'|'+x.m.id;if(!seen.has(k)){seen.add(k);out.push({a:x.a,m:x.m})}}
- return out.length?out:[{a:VIRT[0],m:VIRT[0].models[0]}];
+ const out=[],seen=new Set(),buck=new Set(),rest=[];
+ for(const x of list){
+  if(seen.has(x.k))continue;seen.add(x.k);
+  if(!buck.has(x.b)){buck.add(x.b);out.push({a:x.a,m:x.m})}else rest.push({a:x.a,m:x.m});
+ }
+ const fin=out.concat(rest);
+ return fin.length?fin:[{a:VIRT[0],m:VIRT[0].models[0]}];
 }
 function sel(cat){
  cat=cat||'chat';
@@ -738,6 +766,7 @@ async function run0(a,m,msgs,onTok,signal,extra,search){
 async function send(){
  if(busy){ctrl&&ctrl.abort();return}
  const inp=$('#inp'),text=inp.value.trim();if(!text&&!pend.length)return;
+ const autoSay=fromMic&&!callOn;fromMic=false;if(autoSay)unlockAudio();
  const mm=text.match(/^eslab qol[:,]?\s+(.+)/i);if(mm){(cfg.memory=cfg.memory||[]).push(mm[1]);saveCfg();renderMem();inp.value='';toast("🧠 Xotiraga qo'shildi");return}
  const sm=text.match(/^\/(\S+)\s*([\s\S]*)$/);
  if(sm){const pp=allPrompts().find(x=>slug(x.title).startsWith(slug(sm[1])));if(pp){const f=fillPrompt(pp.text);if(f!=null){inp.value=f;inp.dispatchEvent(new Event('input'))}return}}
@@ -765,7 +794,7 @@ async function send(){
  const gs=webOn&&!eng&&S.a.provider==='gemini';if(gs)am.tag+=' · 🌐 Google';
  if(webOn&&!eng&&!gs){bd.textContent='🌐 Veb-qidiruv…';let st=" · 🌐 natija yo'q";try{const w=await webSearch(um.content);if(w){const h=hist[hist.length-1];h.ctx=w+'\n\n'+(h.ctx||'');st=' · 🌐 veb'}}catch(e){st=' · 🌐 xato'}am.tag+=st;el.querySelector('.tag').textContent=am.tag;bd.textContent=''}
  if(kbOn&&!eng&&kb.length){try{const kr=await kbSearch(um.content);if(kr){const h=hist[hist.length-1];h.ctx=kr+'\n\n'+(h.ctx||'');am.tag+=' · 📚'}}catch(e){}}
- const tries=(isAuto&&!eng)?pool.slice(0,3):[S];
+ const tries=(isAuto&&!eng)?pool.slice(0,6):[S];
  for(let ti=0;ti<tries.length;ti++){
   S=tries[ti];
   if(ti>0){am.tag=mkTag(S);el.querySelector('.tag').textContent=am.tag;bd.textContent='↻ '+S.m.name+' bilan qayta urinilmoqda…'}
@@ -784,14 +813,17 @@ async function send(){
   }catch(e0){
    const e=perr(e0);
    if(e.name==='AbortError')break;
-   if(ti<tries.length-1&&!am.content&&/HTTP (404|429|500|502|503)|UNAVAILABLE|overload|high demand/i.test(e.message))continue;
-   am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429/.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err');
+   const retryable=/HTTP (400|403|404|429|500|502|503)|quota|exceeded|rate|limit|UNAVAILABLE|overload|high demand|not found|Puter/i.test(e.message);
+   if(retryable)badM[S.a.id+'|'+S.m.id]=Date.now()+10*60*1000;
+   if(ti<tries.length-1&&!am.content&&retryable)continue;
+   am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429|quota/i.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err');
    break;
   }
  }
  if(am.content||am.imgs||am.docs)c.msgs.push(am);
  if(eng&&am.content&&!am.err)trackUse(S.a,S.m,um.content.length,0);
  busy=false;$('#send').textContent='↑';render();await save();
+ if(autoSay&&am.content&&!am.err&&!eng)speak(am.content);
 }
 
 /* ---------- Fayl, rasm, veb-qidiruv ---------- */
@@ -1124,10 +1156,10 @@ function speakP(t){
   try{
    const blob=await fetchUzTts(txt,pickVoice());
    if(done)return;
-   const url=URL.createObjectURL(blob),au=new Audio(url);
-   curAud=au;curAudUrl=url;
-   au.onended=au.onerror=()=>{stopSpeak();fin()};
-   await au.play();
+   const url=URL.createObjectURL(blob);
+   curAudUrl=url;audEl.muted=false;audEl.src=url;audEl.currentTime=0;
+   audEl.onended=audEl.onerror=()=>{stopSpeak();fin()};
+   await audEl.play();
   }catch(e){
    if(!done)brwSpeak(txt,fin);
   }
@@ -1158,7 +1190,7 @@ async function callLoop(){
 }
 function callStart(){
  if(!(window.SpeechRecognition||window.webkitSpeechRecognition)){toast("Brauzer ovoz tanishni qo'llamaydi (Chrome kerak)");return}
- if(busy)return;callOn=true;callMode=mode;mode='chat';$('#call').classList.add('on');callLoop();
+ if(busy)return;unlockAudio();callOn=true;callMode=mode;mode='chat';$('#call').classList.add('on');callLoop();
 }
 function callStop(){callOn=false;mode=callMode;try{rec&&rec.abort()}catch(e){}stopSpeak();$('#call').classList.remove('on');render()}
 $('#callBtn').onclick=callStart;$('#callEnd').onclick=callStop;$('#orb').onclick=()=>stopSpeak();
@@ -1481,6 +1513,7 @@ $('#micBtn').onclick=()=>{
  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){toast("Brauzer ovoz tanishni qo'llamaydi (Chrome kerak)");return}
  if(rec){rec.stop();return}
+ unlockAudio();fromMic=true;
  rec=new R();rec.lang=cfg.lang||'uz-UZ';rec.interimResults=true;base0=$('#inp').value?$('#inp').value+' ':'';
  rec.onresult=e=>{$('#inp').value=base0+[...e.results].map(r=>r[0].transcript).join('')};
  rec.onerror=e=>toast('Mikrofon: '+e.error);
