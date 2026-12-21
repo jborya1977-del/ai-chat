@@ -1,12 +1,12 @@
 {
-  "name": "Mening AI saytim",
-  "short_name": "Mening AI",
+  "name": "Baxti AI",
+  "short_name": "Baxti AI",
   "description": "Shaxsiy ko'p modelli AI yordamchi: chat, rasm, kod, ovoz, video, office, ilova",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#070d09",
-  "theme_color": "#070d09",
+  "background_color": "#f8f7f3",
+  "theme_color": "#f8f7f3",
   "lang": "uz",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
