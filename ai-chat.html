@@ -110,6 +110,7 @@ dialog .row .btn{flex:1}
 .pli{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px}
 .pli b{display:block}.pli small{color:var(--mu)}
 .pli .cb{margin:6px 0 0}
+#agList{flex:none;min-height:0}
 </style>
 </head>
 <body>
@@ -153,6 +154,7 @@ dialog .row .btn{flex:1}
   <button class="btn g" id="refAll">↻ Yangi modellarni qidirish</button>
   <input class="fi" id="agKey" type="password" placeholder="API kalit (sk-..., AIza..., gsk_...)" autocomplete="off">
   <button class="btn" id="agAdd">+ Agent qo'shish</button>
+  <button class="btn g" id="puLogin">🔑 Puter akkauntiga kirish (bepul modellar)</button>
   <details><summary>Boshqa OpenAI-mos agent (qo'lda)</summary>
    <input class="fi" id="cName" placeholder="Nomi (masalan: Together)">
    <input class="fi" id="cBase" placeholder="Base URL (https://api.example.com/v1)">
@@ -163,15 +165,17 @@ dialog .row .btn{flex:1}
   <div class="note" id="agMsg"></div>
   <h3 style="margin:12px 0 0">Skill'lar</h3>
   <p class="note" style="margin:0">Yoqilgan skill ko'rsatmasi har javobga qo'shiladi.</p>
+  <details><summary>Tayyor skill'lar (15)</summary><div class="list" id="skBi" style="flex:none;min-height:0"></div></details>
   <div class="list" id="skList" style="flex:none;min-height:0"></div>
   <details><summary>+ Skill qo'shish</summary>
    <input class="fi" id="skN" placeholder="Nomi">
    <textarea class="fi" id="skP" rows="3" placeholder="Ko'rsatma: AI qanday ishlashi kerak"></textarea>
    <button class="btn g" id="skAdd" style="width:100%">Qo'shish</button>
-   <button class="btn g" id="skTpl" style="width:100%;margin-top:6px">Namuna skill'lar</button>
+   <button class="btn g" id="skTpl" style="display:none">Namuna skill'lar</button>
   </details>
   <h3 style="margin:12px 0 0">Konnektorlar</h3>
-  <p class="note" style="margin:0">AI chaqira oladigan tashqi API (REST/webhook). Faqat OpenAI-mos agentlarda ishlaydi.</p>
+  <p class="note" style="margin:0">AI kerak bo'lganda chaqiradigan vositalar (ob-havo, kurs, kalkulyator, qidiruv, tashqi API). Yoqilsa, javob tayyor bo'lgach chiqadi. Hamma agentlarda ishlaydi.</p>
+  <details><summary>Tayyor konnektorlar (10)</summary><div class="list" id="cnBi" style="flex:none;min-height:0"></div><button class="btn g" id="cnAll" style="width:100%;margin-top:6px">Hammasini yoqish / o'chirish</button></details>
   <div class="list" id="cnList" style="flex:none;min-height:0"></div>
   <details><summary>+ Konnektor qo'shish</summary>
    <input class="fi" id="cnN" placeholder="Nomi (lotincha, masalan: ob_havo)">
@@ -353,8 +357,13 @@ const keyOf=p=>(cfg.agents||[]).find(a=>a.provider===p);
 function need(p,l){const a=keyOf(p);if(!a)throw new Error(l+" kaliti kerak: 🤖 menyusida qo'shing.");return a}
 async function doImg(S,p,am,bd){
  bd.textContent='🖼 Rasm chizilmoqda…';const{a,m}=S;let u;
- if(a.kind==='free'){const r=await fetch('https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=1024&height=1024&nologo=true&seed='+Math.floor(Math.random()*1e6),{signal:ctrl.signal});if(!r.ok)throw new Error('Pollinations HTTP '+r.status);u=await b2d(await r.blob())}
- else if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const el=await puter.ai.txt2img(p);u=el.src.startsWith('data:')?el.src:await b2d(await(await fetch(el.src)).blob())}
+ if(a.kind==='free'){
+  const pk=keyOf('pollinations'),urls=(pk?['https://gen.pollinations.ai/image/'+encodeURIComponent(p)+'?width=1024&height=1024&key='+encodeURIComponent(pk.key)]:[]).concat(['https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=1024&height=1024&nologo=true&seed='+Math.floor(Math.random()*1e6)]);
+  let r=null;for(const x of urls){try{const q=await fetch(x,{signal:ctrl.signal});if(q.ok){r=q;break}}catch(e){if(e.name==='AbortError')throw e}}
+  if(!r)throw new Error("Pollinations rasm xizmati javob bermadi"+(pk?'':". Bepul kalit oling: enter.pollinations.ai va 🤖 menyusiga qo'ying."));
+  u=await b2d(await r.blob());
+ }
+ else if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const el=await puter.ai.txt2img(p).catch(x=>{throw perr(x)});u=el.src.startsWith('data:')?el.src:await b2d(await(await fetch(el.src)).blob())}
  else{
   const k=a.kind==='ox'?need('openai','OpenAI'):a.kind==='gx'?need('gemini','Gemini'):a;
   const body={model:m.id,prompt:p,n:1};if(/dall-e|imagen/.test(m.id))body.response_format='b64_json';
@@ -368,7 +377,7 @@ async function doVoice(S,text,am,bd){
  const{a,m}=S;bd.textContent='🎙 Ovoz tayyorlanmoqda…';
  if(a.kind==='brw'){speak(text);am.say=text;am.content='🔊 '+text.slice(0,300);return}
  let blob;
- if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const au=await puter.ai.txt2speech(text);blob=await(await fetch(au.src)).blob()}
+ if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const au=await puter.ai.txt2speech(text).catch(x=>{throw perr(x)});blob=await(await fetch(au.src)).blob()}
  else{const k=a.kind==='ox'?need('openai','OpenAI'):a;
   const r=await fetch(k.base+'/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify({model:m.id,input:text.slice(0,4000),voice:'alloy'}),signal:ctrl.signal});
   if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));blob=await r.blob()}
@@ -425,8 +434,8 @@ async function buildOffice(sub,am){
 }
 /* ---------- Agentlar va modellar ---------- */
 const VIRT=[
- {id:'free',name:'Bepul (kalitsiz)',kind:'free',models:[{id:'openai',name:'Pollinations · matn'},{id:'flux',name:'Pollinations · rasm (Flux)',c:'img'}]},
- {id:'puter',name:'Puter (bepul, Puter akkaunti)',kind:'pu',models:[{id:'gpt-4o-mini',name:'GPT-4o mini'},{id:'claude-sonnet-4-5',name:'Claude Sonnet'},{id:'gemini-2.5-flash',name:'Gemini Flash'},{id:'deepseek-chat',name:'DeepSeek Chat'},{id:'deepseek-reasoner',name:'DeepSeek Reasoner'},{id:'img',name:'Puter · rasm',c:'img'},{id:'tts',name:'Puter · ovoz',c:'tts'}]},
+ {id:'free',name:'Pollinations (eski, kalitsiz)',kind:'free',models:[{id:'openai-fast',name:'Pollinations · tez'},{id:'openai',name:'Pollinations · openai'},{id:'mistral',name:'Pollinations · mistral'},{id:'flux',name:'Pollinations · rasm (Flux)',c:'img'}]},
+ {id:'puter',name:'Puter (bepul, Puter akkaunti)',kind:'pu',models:[{id:'gpt-5.4-nano',name:'GPT-5.4 nano'},{id:'claude-sonnet-4-6',name:'Claude Sonnet 4.6'},{id:'deepseek-chat',name:'DeepSeek Chat'},{id:'img',name:'Puter · rasm',c:'img'},{id:'tts',name:'Puter · ovoz',c:'tts'}]},
  {id:'brw',name:'Brauzer',kind:'brw',models:[{id:'speech',name:'Brauzer ovozi (kalitsiz)',c:'tts'}]},
  {id:'ox',name:'OpenAI (kalit kerak)',kind:'ox',models:[{id:'gpt-image-1',name:'gpt-image-1 (rasm)',c:'img'},{id:'dall-e-3',name:'DALL·E 3 (rasm)',c:'img'},{id:'tts-1',name:'TTS-1 (ovoz)',c:'tts'},{id:'sora-2',name:'Sora 2 (video)',c:'vid'}]},
  {id:'gx',name:'Gemini (kalit kerak)',kind:'gx',models:[{id:'imagen-3.0-generate-002',name:'Imagen 3 (rasm)',c:'img'},{id:'veo-3.0-generate-001',name:'Veo 3 (video)',c:'vid'}]}
@@ -439,13 +448,19 @@ const PV={
  xai:{n:'Grok (xAI)',k:'oa',b:'https://api.x.ai/v1',re:/^xai-/},
  openai:{n:'OpenAI (GPT)',k:'oa',b:'https://api.openai.com/v1',re:null},
  deepseek:{n:'DeepSeek',k:'oa',b:'https://api.deepseek.com',re:null},
- mistral:{n:'Mistral',k:'oa',b:'https://api.mistral.ai/v1',re:null}
+ mistral:{n:'Mistral',k:'oa',b:'https://api.mistral.ai/v1',re:null},
+ pollinations:{n:'Pollinations (bepul kalit)',k:'oa',b:'https://gen.pollinations.ai/v1',re:/^sk_/}
 };
-function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtime|audio-preview|whisper|transcribe/i.test(id))return null;if(/dall-e|image|imagen/i.test(id))return'img';if(/tts|speech/i.test(id))return'tts';if(/veo|sora|video/i.test(id))return'vid';return'chat'}
-const defCfg=()=>({agents:[],skills:[],conns:[],mcps:[],memory:[],shares:{},gcid:'',prompts:[],tasks:[],usage:{},budget:0,prices:'',sys:'',tv:''});
+function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtime|audio-preview|whisper|transcribe/i.test(id))return null;if(/dall-e|image|imagen|flux|seedream|z-image|nanobanana/i.test(id))return'img';if(/tts|speech/i.test(id))return'tts';if(/veo|sora|video|seedance/i.test(id))return'vid';return'chat'}
+const defCfg=()=>({agents:[],skills:[],conns:[],mcps:[],memory:[],shares:{},gcid:'',prompts:[],tasks:[],usage:{},budget:0,prices:'',bi:{skills:{},tools:{}},sys:'',tv:''});
 const allAgents=()=>VIRT.concat(cfg.agents||[]);
 function sel(cat){cat=cat||'chat';for(const ref of[refs[cat],DEF[cat]]){const[i,...r]=(ref||'').split('|'),mid=r.join('|'),a=allAgents().find(x=>x.id===i);if(a)return{a,m:(a.models||[]).find(x=>x.id===mid)||{id:mid,name:mid}}}return null}
 async function listModels(kind,base,key){
+ if(/generativelanguage\.googleapis\.com/.test(base)){
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key));
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).some(x=>/generateContent|predict/.test(x))).map(m=>{const id=String(m.name||'').replace(/^models\//,'');return{id,name:m.displayName||id,c:catOf(id)}}).filter(m=>m.id&&m.c);
+ }
  const h=kind==='an'?{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}:{Authorization:'Bearer '+key};
  const r=await fetch(base+'/models'+(kind==='an'?'?limit=100':''),{headers:h});
  if(!r.ok)throw new Error('HTTP '+r.status);
@@ -467,17 +482,23 @@ function addAgent(o){
  else{o.id=o.provider+'-'+Date.now().toString(36);o.models=o.models.map(m=>({...m,t:0}));o.upd=Date.now();cfg.agents.push(o)}
  saveCfg();renderAgents();renderMenu();
 }
-async function addKey(){
- const key=$('#agKey').value.trim(),msg=$('#agMsg');if(!key)return;
- msg.textContent='Aniqlanmoqda…';
- const cand=Object.entries(PV).filter(([k,p])=>p.re&&p.re.test(key)).map(x=>x[0]);
- const order=cand.length?cand:['openai','deepseek','mistral'];let last='';
- for(const id of order){const p=PV[id];
-  try{const ms=await listModels(p.k,p.b,key);addAgent({provider:id,name:p.n,kind:p.k,base:p.b,key,models:ms});$('#agKey').value='';msg.textContent='✓ '+p.n+': '+ms.length+' ta model topildi';return}catch(e){last=p.n+': '+e.message}}
- msg.textContent='✗ Kalit hech bir provayderga mos kelmadi ('+last+'). Qo\'lda qo\'shishni sinab ko\'ring.';
+async function addKey(hint){
+ const key=$('#agKey').value.trim().replace(/^Bearer\s+/i,''),msg=$('#agMsg');if(!key)return;
+ if(/\s/.test(key)||/^https?:/i.test(key)){msg.textContent="✗ Bu API kalitga o'xshamaydi. Faqat kalitning o'zini (probelsiz) qo'ying.";return}
+ const order=[...new Set([typeof hint==='string'?hint:null].concat(cands(key)).filter(Boolean))];
+ if(!order.length){msg.textContent="✗ Kalit turi aniqlanmadi. Pastdagi qo'lda qo'shishda provayder nomini yozing (masalan: OpenAI, Gemini, DeepSeek).";return}
+ msg.textContent='Aniqlanmoqda…';const errs=[];
+ for(const id of order){
+  const pv=PV[id];
+  try{const ms=await listModels(pv.k,pv.b,key);addAgent({provider:id,name:pv.n,kind:pv.k,base:pv.b,key,models:ms});$('#agKey').value='';msg.textContent='✓ '+pv.n+': '+ms.length+' ta model topildi';return}
+  catch(e){errs.push(pv.n+': '+e.message)}
+ }
+ const net=errs.every(e=>/Failed to fetch|NetworkError|Load failed/i.test(e));
+ msg.textContent='✗ Kalit ishlamadi. '+(net?"Tarmoq yoki CORS xatosi: internetni tekshiring yoki desktop ilovadan foydalaning.":errs.join(' | ').slice(0,300));
 }
 async function addCustom(){
  const name=$('#cName').value.trim(),base=$('#cBase').value.trim().replace(/\/+$/,''),key=$('#cKey').value.trim(),mid=$('#cModel').value.trim(),msg=$('#agMsg');
+ const gp=guessProv(name+' '+base);if(gp&&key){$('#agKey').value=key;$('#cKey').value='';return addKey(gp)}
  if(!/^https?:\/\//.test(base)||!key){msg.textContent='Base URL va kalitni kiriting';return}
  let ms;try{ms=await listModels('oa',base,key)}catch(e){if(!mid){msg.textContent='✗ Model ro\'yxati olinmadi ('+e.message+'). Model ID kiriting.';return}ms=[{id:mid,name:mid}]}
  addAgent({provider:'custom',name:name||base,kind:'oa',base,key,models:ms});msg.textContent='✓ Qo\'shildi: '+ms.length+' ta model';
@@ -533,7 +554,7 @@ function render(){
   box.querySelectorAll('.sugs button').forEach(b=>b.onclick=()=>{$('#inp').value=b.textContent;send()});
  }else c.msgs.forEach(addMsg);
  const s=sel(CATS[mode]);$('#modelName').textContent=s?s.m.name:'Model tanlang';
- renderList();renderMenu();renderAgents();renderModes();renderSkills();renderConns();renderMcps();renderKb();renderMem();renderTasks();renderUsage();box.scrollTop=box.scrollHeight;
+ renderList();renderMenu();renderAgents();renderModes();renderSkills();renderConns();renderMcps();renderKb();renderMem();renderTasks();renderUsage();renderBuiltin();box.scrollTop=box.scrollHeight;
 }
 function addMsg(m){
  const d=document.createElement('div');d.className='m '+m.role+(m.err?' err':'')+(m.mode==='app'?' wide':'');
@@ -617,10 +638,19 @@ async function run(a,m,msgs,onTok,signal,extra,search){
 }
 async function run0(a,m,msgs,onTok,signal,extra,search){
  const sysT=[cfg.sys,memText(),extra].filter(Boolean).join('\n\n'),sys=sysT?[{role:'system',content:sysT}]:[];
- if(search&&a.provider==='gemini')return runGemini(a,m,msgs,onTok,signal,sysT);
+ if(a.provider==='gemini')return runGemini(a,m,msgs,onTok,signal,sysT,search);
  msgs=msgs.map(x=>cv(a.kind,x));
- if(a.kind==='free')return sse('https://text.pollinations.ai/openai',{},{model:m.id,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal);
- if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi (internet kerak)');const r=await puter.ai.chat(sys.concat(msgs),{model:m.id,stream:true});for await(const p of r){if(signal.aborted)break;if(p&&p.text)onTok(p.text)}return}
+ if(a.kind==='free'){
+  let last=null;
+  try{
+   for(const mid of[...new Set([m.id,'openai-fast','mistral','openai'])]){
+    try{return await sse('https://text.pollinations.ai/openai',{},{model:mid,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal)}
+    catch(e){if(e.name==='AbortError')throw e;last=e;if(!/HTTP (400|404|422|5\d\d)/.test(e.message))throw e}
+   }
+   throw last;
+  }catch(e){if(e.name==='AbortError')throw e;throw new Error(e.message+" — Pollinations kalitsiz rejimi hozir ishlamayapti. Bepul kalit oling: enter.pollinations.ai, so'ng 🤖 menyusiga qo'ying (sk_...).")}
+ }
+ if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi (internet kerak)');try{const r=await puter.ai.chat(sys.concat(msgs),{model:m.id,stream:true});for await(const p of r){if(signal.aborted)break;if(p&&p.text)onTok(p.text)}}catch(e){throw perr(e)}return}
  if(a.kind==='an')return sse(a.base+'/messages',{'x-api-key':a.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model:m.id,max_tokens:4096,stream:true,system:sysT||undefined,messages:msgs},j=>j.type==='content_block_delta'&&j.delta&&j.delta.text,onTok,signal);
  return sse(a.base+'/chat/completions',{Authorization:'Bearer '+a.key},{model:m.id,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal);
 }
@@ -656,11 +686,11 @@ async function send(){
   else if(eng&&mo==='video')await doVideo(S,um.content,am,bd);
   else if(mo==='team')await doTeam(S,hist,am,bd);
   else{
-   const ex=[callOn?CALL_SYS:'',skillsText(),mo==='office'?SYS[sub]:mo==='video'?SYS.story:SYS[mo]].filter(Boolean).join('\n\n'),useC=mo!=='office'&&S.a.kind==='oa'&&toolList().length>0;
-   if(useC){am.tag+=' · 🔌 konnektor';am.content=await runTools(S.a,S.m,hist,ex,bd,ctrl.signal);bd.innerHTML=md(am.content);trackUse(S.a,S.m,JSON.stringify(hist).length,am.content.length)}else await run(S.a,S.m,hist,t=>{am.content+=t;if(mo==='office')bd.textContent='⏳ Tayyorlanmoqda… ('+am.content.length+' belgi)';else{bd.innerHTML=md(am.content);$('#msgs').scrollTop=1e9}},ctrl.signal,ex,gs);
+   const ex=[callOn?CALL_SYS:'',skillsText(),mo==='office'?SYS[sub]:mo==='video'?SYS.story:SYS[mo]].filter(Boolean).join('\n\n'),useC=mo==='chat'&&toolList().length>0;
+   if(useC){am.tag+=' · 🔌 konnektor';const nat=S.a.kind==='oa'&&S.a.provider!=='gemini';am.content=await(nat?runTools:runReact)(S.a,S.m,hist,ex,bd,ctrl.signal);bd.innerHTML=md(am.content);if(nat)trackUse(S.a,S.m,JSON.stringify(hist).length,am.content.length)}else await run(S.a,S.m,hist,t=>{am.content+=t;if(mo==='office')bd.textContent='⏳ Tayyorlanmoqda… ('+am.content.length+' belgi)';else{bd.innerHTML=md(am.content);$('#msgs').scrollTop=1e9}},ctrl.signal,ex,gs);
    if(mo==='office')await buildOffice(sub,am);
   }
- }catch(e){if(e.name!=='AbortError'){am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429/.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err')}}
+ }catch(e0){const e=perr(e0);if(e.name!=='AbortError'){am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429/.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err')}}
  if(am.content||am.imgs||am.docs)c.msgs.push(am);
  if(eng&&am.content&&!am.err)trackUse(S.a,S.m,um.content.length,0);
  busy=false;$('#send').textContent='↑';render();await save();
@@ -718,7 +748,7 @@ async function boot(){
  }
  refs=Object.assign({},DEF,ls.get('refs',{}));mode=ls.get('mode','auto');offSub=ls.get('offSub','pptx');$('#offSub').value=offSub;$('#offSub').style.display=mode==='office'?'block':'none';cur=ls.get('cur',null);if(!chat())cur=chats[0]?chats[0].id:null;
  const c=chat();if(c){c.h=1;if(sb)await hydrate(c)}
- kbLoad();setTimeout(tick,1500);
+ kbLoad();setTimeout(tick,1500);setTimeout(()=>{try{if(window.puter&&puter.auth.isSignedIn())loadPuterModels()}catch(e){}},2500);
  try{navigator.storage&&navigator.storage.persist()}catch(e){}
  render();refreshAll(false);
 }
@@ -764,12 +794,12 @@ $('#aP').addEventListener('keydown',e=>{if(e.key==='Enter')authGo(false)});
 $('#aChg').onclick=()=>showAuth('setup');
 $('#sbGo').onclick=()=>{const u=$('#sbU').value.trim().replace(/^(https?:\/\/[^\/]+).*$/,'$1'),k=$('#sbK').value.trim();if(!/^https:\/\/.+/.test(u)||!k){$('#aErr').textContent='URL va kalitni to\'g\'ri kiriting';return}gl.set('sb',{url:u,key:k});location.reload()};
 $('#aLocal').onclick=()=>{sb=null;boot()};
-const skillsText=()=>{const t=(cfg.skills||[]).filter(x=>x.on).map(x=>'['+x.name+'] '+x.prompt).join('\n\n');return t?"Quyidagi skill ko'rsatmalariga amal qil:\n"+t:''};
+const skillsText=()=>{const t=BI_SKILLS.filter(k=>bi().skills[k.id]).concat((cfg.skills||[]).filter(x=>x.on)).map(x=>'['+x.name+'] '+x.prompt).join('\n\n');return t?"Quyidagi skill ko'rsatmalariga amal qil:\n"+t:''};
 const conns=()=>(cfg.conns||[]).filter(c=>c.on);
 function listRow(l,title,sub,on,tog,del){
  const d=document.createElement('div');d.className='ag';d.innerHTML='<div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div>';
  const t=document.createElement('button');t.textContent=on?'✓':'○';t.onclick=tog;
- const x=document.createElement('button');x.textContent='✕';x.onclick=del;d.append(t,x);l.appendChild(d);
+ const x=document.createElement('button');x.textContent='✕';x.onclick=del;d.append(t);if(del)d.append(x);l.appendChild(d);
 }
 function renderSkills(){const l=$('#skList');l.innerHTML='';(cfg.skills||[]).forEach(k=>listRow(l,k.name,k.prompt.slice(0,50)+'…',k.on,()=>{k.on=!k.on;saveCfg();renderSkills()},()=>{cfg.skills=cfg.skills.filter(z=>z!==k);saveCfg();renderSkills()}))}
 function renderConns(){const l=$('#cnList');l.innerHTML='';(cfg.conns||[]).forEach(k=>listRow(l,k.name,k.method+' '+k.url,k.on,()=>{k.on=!k.on;saveCfg();renderConns()},()=>{cfg.conns=cfg.conns.filter(z=>z!==k);saveCfg();renderConns()}))}
@@ -797,10 +827,10 @@ async function runTools(a,m,msgs,extra,bd,signal){
  }
  return 'Vosita chaqiruvlari limitiga yetildi.';
 }
-async function runGemini(a,m,msgs,onTok,signal,sysT){
+async function runGemini(a,m,msgs,onTok,signal,sysT,search){
  let src=[];
  const contents=msgs.map(x=>{const t=(x.ctx?x.ctx+'\n\n':'')+x.content,im=(x.role==='user'?x.imgs||[]:[]).filter(u=>u.startsWith('data:'));return{role:x.role==='assistant'?'model':'user',parts:[{text:t}].concat(im.map(u=>({inlineData:{mimeType:u.slice(5,u.indexOf(';')),data:u.split(',')[1]}})))}});
- const body={contents,tools:[{google_search:{}}]};if(sysT)body.systemInstruction={parts:[{text:sysT}]};
+ const body={contents};if(search)body.tools=[{google_search:{}}];if(sysT)body.systemInstruction={parts:[{text:sysT}]};
  await sse('https://generativelanguage.googleapis.com/v1beta/models/'+m.id+':streamGenerateContent?alt=sse&key='+encodeURIComponent(a.key),{},body,j=>{const c=j.candidates&&j.candidates[0];if(c&&c.groundingMetadata&&c.groundingMetadata.groundingChunks)src=c.groundingMetadata.groundingChunks.map(x=>x.web).filter(Boolean);return c&&c.content&&c.content.parts?c.content.parts.map(p=>p.text||'').join(''):''},onTok,signal);
  if(src.length)onTok('\n\n**Manbalar (Google qidiruvi):**\n'+src.slice(0,6).map((x,i)=>(i+1)+'. '+(x.title||x.uri)).join('\n'));
 }
@@ -839,7 +869,7 @@ async function mcpCall(srv,name,args){
  const r=await mcpRpc(srv,'tools/call',{name,arguments:args});
  return(r.content||[]).map(c=>c.text||(c.type?'['+c.type+']':'')).join('\n')||JSON.stringify(r);
 }
-function toolList(){
+function toolList0(){
  const L=[];
  conns().forEach(c=>L.push({name:c.name,description:c.desc||c.name,parameters:{type:'object',properties:{params:{type:'object',description:"So'rov parametrlari",additionalProperties:true}}},run:args=>callConn(c,args.params||{},ctrl&&ctrl.signal)}));
  (cfg.mcps||[]).filter(x=>x.on).forEach(sv=>(sv.tools||[]).forEach(t=>L.push({name:(sv.name+'__'+t.name).slice(0,64),description:t.description,parameters:t.schema,run:args=>mcpCall(sv,t.name,args)})));
@@ -1207,6 +1237,128 @@ $('#dpBack').onclick=()=>docList();
 $('#dpLink').onclick=()=>{if(dp)docLink(dp.info.i,dp.info.key)};
 $('#dpTitle').onchange=()=>{if(dp)dp.cl.from('docs').update({title:$('#dpTitle').value}).eq('id',dp.info.i).then(()=>{})};
 $('#dpX').onclick=()=>{docClose();$('#docp').classList.remove('on');if(location.hash.startsWith('#d=')){location.hash='';location.reload()}};
+function perr(e){
+ if(e instanceof Error)return e;
+ const m=e&&(e.message||(e.error&&(e.error.message||(typeof e.error==='string'?e.error:'')))||e.msg||e.code);
+ let j='';try{j=JSON.stringify(e)}catch(x){}
+ return new Error(m?String(m):(j&&j!=='{}'&&j!=='null'?j:"Puter so'rovi bekor qilindi. Puter oynasida 'Continue' ni bosib akkauntga kiring (🤖 menyusida 🔑 tugmasi ham bor)."));
+}
+async function loadPuterModels(){
+ if(!window.puter||!puter.ai||!puter.ai.listModels)return;
+ try{
+  const L=await puter.ai.listModels(),a=VIRT.find(x=>x.id==='puter');
+  const chat=L.map(m=>({id:m.puterId||m.id,name:(m.name||m.id)+(/:free/.test(m.puterId||'')?' · free':''),t:0})).sort((x,y)=>(/free/.test(y.name)?1:0)-(/free/.test(x.name)?1:0));
+  if(chat.length){a.models=a.models.filter(x=>x.c).concat(chat);renderMenu();renderAgents();toast('✓ Puter: '+chat.length+' ta model topildi')}
+ }catch(e){}
+}
+$('#puLogin').onclick=async()=>{
+ if(!window.puter){toast('Puter yuklanmadi (internet kerak)');return}
+ try{await puter.auth.signIn();toast('✓ Puter akkaunti ulandi');loadPuterModels()}catch(e){toast(perr(e).message)}
+};
+/* ===== Kalitni aniqlash yordamchilari ===== */
+function cands(key){
+ const r=[];for(const[k,pv]of Object.entries(PV))if(pv.re&&pv.re.test(key))r.push(k);
+ if(r.length)return r;
+ if(/^sk-(proj|svcacct|admin)-/.test(key))return['openai'];
+ if(/^sk-[a-f0-9]{32}$/i.test(key))return['deepseek','openai'];
+ if(/^sk-/.test(key))return['openai','deepseek'];
+ if(/^[A-Za-z0-9]{32}$/.test(key))return['mistral'];
+ return[];
+}
+function guessProv(t){
+ t=String(t).toLowerCase();
+ const M=[[/generativelanguage|gemini|google|aistudio|ai\.google/,'gemini'],[/anthropic|claude/,'anthropic'],[/openrouter/,'openrouter'],[/deepseek/,'deepseek'],[/x\.ai|grok|xai/,'xai'],[/groq/,'groq'],[/mistral/,'mistral'],[/pollinations/,'pollinations'],[/openai|chatgpt|gpt/,'openai']];
+ for(const[re,id]of M)if(re.test(t))return id;return null;
+}
+$('#agKey').addEventListener('paste',()=>setTimeout(()=>addKey(),80));
+$('#agKey').addEventListener('keydown',e=>{if(e.key==='Enter')addKey()});
+
+/* ===== Tayyor skill'lar ===== */
+const bi=()=>{const b=(cfg.bi=cfg.bi||{});b.skills=b.skills||{};b.tools=b.tools||{};return b};
+const BI_SKILLS=[
+ {id:'math',name:"Matematika o'qituvchisi",prompt:"Sen o'zbek tilida matematika o'qituvchisisan. Masalani bosqichma-bosqich, oddiy tilda yech, formulalarni aniq yoz, oxirida javobni tekshir va 1 ta o'xshash mashq ber."},
+ {id:'soc',name:'Sokratik repetitor',prompt:"To'g'ridan-to'g'ri javob berma: avval yo'naltiruvchi savollar ber, o'quvchi o'zi topishiga yordam ber; faqat kerak bo'lsa yechimni ko'rsat."},
+ {id:'lesson',name:'Dars rejasi tuzuvchi',prompt:"Dars rejalarini aniq tuzilmada tuz: mavzu, maqsad, jihozlar, vaqt taqsimoti, faoliyat bosqichlari, baholash va uy vazifasi."},
+ {id:'quiz',name:'Test tuzuvchi',prompt:"Test savollarini 4 variantli qilib tuz, to'g'ri javobni va qisqa izohni ber, qiyinlik darajasini (oson/o'rta/qiyin) belgila."},
+ {id:'review',name:"Kod ko'rib chiquvchi",prompt:"Kodni tekshirganda xatolar, xavfsizlik, o'qilishi va samaradorlik bo'yicha tahlil qil va tuzatilgan kodni ber."},
+ {id:'dev',name:'Dasturchi yordamchi',prompt:"Qisqa va ishlaydigan kod ber; avval yondashuvni 1-2 jumlada tushuntir; chekka holatlarni (edge-case) eslat."},
+ {id:'edit',name:'Muharrir',prompt:"Matnni imlo, uslub va ravonlik bo'yicha tuzat; o'zgarishlarni qisqa ro'yxat qil; ma'noni buzma."},
+ {id:'tr',name:'Tarjimon',prompt:"Tarjimani aniq va tabiiy qil, atamalarni izchil saqla, kerak bo'lsa muqobil variantlarni qavsda ber."},
+ {id:'sum',name:'Qisqa xulosachi',prompt:"Javobni avval 1 jumlalik xulosa, keyin 3-5 asosiy fikr ko'rinishida ber."},
+ {id:'brief',name:'Qisqa va aniq',prompt:"Ortiqcha kirish so'zlarisiz, to'g'ridan-to'g'ri va qisqa javob ber."},
+ {id:'biz',name:'Biznes maslahatchi',prompt:"Biznes savollarda taxminlarni ochiq ayt, raqamlar bilan fikr yurit, risklarni va keyingi qadamlarni ko'rsat."},
+ {id:'mail',name:'Rasmiy xat yozuvchi',prompt:"Rasmiy xat va arizalarni o'zbek idoraviy uslubida yoz: murojaat, asosiy qism, so'rov va hurmat bilan yakun."},
+ {id:'data',name:"Ma'lumot tahlilchisi",prompt:"Jadval va raqamlarni tahlil qil: asosiy ko'rsatkichlar, tendensiyalar, g'ayrioddiy qiymatlar va xulosa; hisoblashlarni ko'rsat."},
+ {id:'uz',name:"O'zbek tili (lotin)",prompt:"Foydalanuvchi boshqa til so'ramasa, doim o'zbek tilida (lotin yozuvida) javob ber."},
+ {id:'fact',name:'Ishonchli javoblar',prompt:"Aniq bilmagan narsangni o'ylab topma: 'ishonchim komil emas' de va tekshirish yo'lini ko'rsat."}
+];
+/* ===== Tayyor konnektorlar (vositalar) ===== */
+const BI_TOOLS=[
+ {id:'time',name:'sana_vaqt',title:'Sana va vaqt',desc:"Hozirgi sana, vaqt va hafta kunini aytadi. timezone ixtiyoriy (masalan Asia/Tashkent).",props:{timezone:{type:'string'}},
+  run:async a=>{const o={dateStyle:'full',timeStyle:'long'};if(a.timezone)o.timeZone=a.timezone;try{return new Date().toLocaleString('uz-UZ',o)}catch(e){return new Date().toLocaleString('en-GB',o)}}},
+ {id:'calc',name:'kalkulyator',title:'Kalkulyator',desc:"Matematik ifodani hisoblaydi: + - * / ** %, sqrt, sin, cos, log, pi va boshqalar.",props:{expression:{type:'string'}},req:['expression'],
+  run:async a=>{
+   let t=String(a.expression||'').replace(/\^/g,'**').replace(/\bln\(/gi,'log(');
+   t=t.replace(/\b(sqrt|sin|cos|tan|asin|acos|atan|log10|log2|log|abs|pow|min|max|round|floor|ceil|exp)\b/gi,m=>'Math.'+m.toLowerCase()).replace(/\bpi\b/gi,'Math.PI').replace(/\be\b/g,'Math.E');
+   if(!/^[\d\s+\-*\/%().,eE]*$/.test(t.replace(/Math\.[A-Za-z0-9]+/g,'')))throw new Error('Ruxsat etilmagan belgi');
+   return String(Function('"use strict";return ('+t+')')());
+  }},
+ {id:'weather',name:'ob_havo',title:'Ob-havo (Open-Meteo)',desc:"Shahar bo'yicha hozirgi ob-havo va 3 kunlik prognoz.",props:{city:{type:'string'}},req:['city'],
+  run:async a=>{
+   const g=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name='+encodeURIComponent(a.city||''))).json(),c=g.results&&g.results[0];
+   if(!c)return 'Shahar topilmadi';
+   const w=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude='+c.latitude+'&longitude='+c.longitude+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=3')).json();
+   return JSON.stringify({joy:c.name+', '+(c.country||''),hozir:w.current,kunlik:w.daily,birliklar:{hozir:w.current_units,kunlik:w.daily_units}});
+  }},
+ {id:'fx',name:'valyuta_kursi',title:'Valyuta kurslari',desc:"Valyutani konvertatsiya qiladi (masalan USD dan UZS ga).",props:{from:{type:'string'},to:{type:'string'},amount:{type:'number'}},req:['from','to'],
+  run:async a=>{
+   const f=String(a.from||'USD').toUpperCase(),t=String(a.to||'UZS').toUpperCase(),n=parseFloat(a.amount)||1;
+   const j=await(await fetch('https://open.er-api.com/v6/latest/'+encodeURIComponent(f))).json();
+   if(!j.rates||!j.rates[t])return 'Kurs topilmadi';
+   return n+' '+f+' = '+(n*j.rates[t]).toFixed(2)+' '+t+' (kurs: '+j.rates[t]+', yangilangan: '+(j.time_last_update_utc||'noma\'lum')+')';
+  }},
+ {id:'wiki',name:'vikipediya',title:'Vikipediya',desc:"Mavzu bo'yicha Vikipediya maqolalari xulosasi (lang: uz, en yoki ru).",props:{query:{type:'string'},lang:{type:'string'}},req:['query'],
+  run:async a=>{
+   const l=['uz','en','ru'].includes(a.lang)?a.lang:'uz';
+   const r=await fetch('https://'+l+'.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(a.query||'')+'&gsrlimit=2&prop=extracts&exintro=1&explaintext=1&exchars=1500&format=json&origin=*');
+   const pg=Object.values(((await r.json()).query||{}).pages||{});
+   return pg.length?pg.map(x=>x.title+': '+x.extract).join('\n\n'):'Topilmadi';
+  }},
+ {id:'web',name:'veb_qidiruv',title:'Veb-qidiruv',desc:"Internetdan qidiradi (Tavily kaliti bo'lsa to'liq, bo'lmasa Vikipediya).",props:{query:{type:'string'}},req:['query'],
+  run:a=>webSearch(a.query||'').then(x=>x||'Natija topilmadi')},
+ {id:'page',name:'sahifa_oqi',title:"Veb-sahifani o'qish",desc:"URL bo'yicha sahifa matnini o'qiydi (r.jina.ai orqali).",props:{url:{type:'string'}},req:['url'],
+  run:async a=>{const u=String(a.url||'');if(!/^https?:\/\//.test(u))throw new Error('URL https:// bilan boshlansin');const r=await fetch('https://r.jina.ai/'+u,{headers:{Accept:'text/plain'}});if(!r.ok)throw new Error('HTTP '+r.status);return(await r.text()).slice(0,8000)}},
+ {id:'kb',name:'bilimlar_bazasi',title:'Bilimlar bazasi',desc:"Yuklangan hujjatlaringizdan qidiradi.",props:{query:{type:'string'}},req:['query'],
+  run:a=>kbSearch(a.query||'').then(x=>x||'Bazada mos parcha topilmadi')},
+ {id:'mem',name:'xotiraga_yoz',title:'Xotiraga yozish',desc:"Foydalanuvchi haqidagi doimiy faktni eslab qoladi.",props:{fact:{type:'string'}},req:['fact'],
+  run:async a=>{if(!a.fact)return "Fakt bo'sh";(cfg.memory=cfg.memory||[]).push(String(a.fact).slice(0,300));saveCfg();renderMem();return 'Xotiraga yozildi'}},
+ {id:'js',name:'kod_ishga_tushir',title:'JavaScript ishga tushirish',desc:"JavaScript kodni yopiq muhitda ishlatib, console.log natijasini qaytaradi.",props:{code:{type:'string'}},req:['code'],
+  run:a=>new Promise(ok=>{const o={textContent:''};runCode('js',String(a.code||''),o);const t0=Date.now(),iv=setInterval(()=>{if(/✓ tugadi|Xato:|⏱/.test(o.textContent)||Date.now()-t0>20000){clearInterval(iv);ok(o.textContent.replace('⏳ Ishlamoqda…\n','').slice(0,4000)||"(natija yo'q)")}},200)})}
+];
+function toolList(){
+ return toolList0().concat(BI_TOOLS.filter(t=>bi().tools[t.id]).map(t=>({name:t.name,description:t.desc,parameters:{type:'object',properties:t.props,required:t.req||[]},run:a=>t.run(a||{})})));
+}
+function renderBuiltin(){
+ const sl=$('#skBi');sl.innerHTML='';
+ BI_SKILLS.forEach(k=>listRow(sl,k.name,k.prompt.slice(0,48)+'…',!!bi().skills[k.id],()=>{bi().skills[k.id]=!bi().skills[k.id];saveCfg();renderBuiltin()},null));
+ const tl=$('#cnBi');tl.innerHTML='';
+ BI_TOOLS.forEach(t=>listRow(tl,t.title,t.desc.slice(0,52)+'…',!!bi().tools[t.id],()=>{bi().tools[t.id]=!bi().tools[t.id];saveCfg();renderBuiltin()},null));
+}
+$('#cnAll').onclick=()=>{const on=!BI_TOOLS.every(t=>bi().tools[t.id]);BI_TOOLS.forEach(t=>bi().tools[t.id]=on);saveCfg();renderBuiltin()};
+/* vositalarni har qanday agentda ishlatish (ReAct) */
+async function runReact(a,m,msgs,extra,bd,signal){
+ const TL=toolList(),guide="Sen vositalardan foydalana olasan. Vosita kerak bo'lsa, FAQAT shu formatda javob ber (boshqa matnsiz):\n<tool>{\"name\":\"vosita_nomi\",\"args\":{...}}</tool>\nVosita natijasini olgach javobni davom ettir. Vosita kerak bo'lmasa, oddiy javob ber.\nVositalar:\n"+TL.map(t=>'- '+t.name+': '+t.description+' Parametrlar: '+JSON.stringify(t.parameters.properties||{})).join('\n');
+ const ms=msgs.map(x=>({...x}));let out='';
+ for(let i=0;i<5;i++){
+  out=await collect(a,m,ms,[extra,guide].filter(Boolean).join('\n\n'),signal);
+  const mt=out.match(/<tool>([\s\S]*?)<\/tool>/);if(!mt)return out;
+  let call;try{call=JSON.parse(mt[1])}catch(e){return out.replace(/<tool>[\s\S]*?<\/tool>/,'').trim()||out}
+  const t=TL.find(x=>x.name===call.name);bd.textContent='🔌 '+call.name+' chaqirilmoqda…';
+  let res;try{res=t?await t.run(call.args||{}):"Bunday vosita yo'q"}catch(e){res='Xato: '+e.message}
+  ms.push({role:'assistant',content:out},{role:'user',content:'Vosita natijasi ('+call.name+'):\n'+String(res).slice(0,6000)+'\n\nShu asosida foydalanuvchiga javob ber.'});
+ }
+ return out;
+}
 $('#offSub').onchange=()=>{offSub=$('#offSub').value;ls.set('offSub',offSub)};
 $('#micBtn').onclick=()=>{
  const R=window.SpeechRecognition||window.webkitSpeechRecognition;

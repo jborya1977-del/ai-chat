@@ -39,6 +39,12 @@ iPhone uchun App Store'ga chiqarish Apple Developer akkaunti va Mac talab qiladi
 `supabase-setup.sql` ni Supabase SQL Editor'da bir marta ishga tushiring (chatlar, sozlamalar, bilimlar bazasi, ulashish va fayl omborini yaratadi).
 Fayl yangilangan bo'lsa, qayta ishga tushirish xavfsiz.
 
+## Bepul modellar (muhim)
+
+- **Pollinations:** kalitsiz (anonim) kirish olib tashlangan yoki beqaror. Bepul kalit oling: enter.pollinations.ai (karta kerak emas), keyin 🤖 menyusiga `sk_...` kalitni qo'ying. Sayt uni o'zi taniydi va modellarini topadi.
+- **Puter:** birinchi marta 🤖 menyusidagi **🔑 Puter akkauntiga kirish** tugmasini bosing (yoki chiqqan oynada Continue). Kirgach modellar ro'yxati o'zi yangilanadi.
+- **Gemini:** aistudio.google.com dan bepul kalit (Gemini Pro obunasi API kaliti bermaydi).
+
 ## Yangi imkoniyatlar bo'yicha eslatmalar
 
 - **📞 Qo'ng'iroq rejimi:** Chrome (Android/kompyuter) kerak. Ovoz tanish va brauzer ovozi ishlatiladi; o'zbek tili ovozi qurilmangizda bo'lmasa, standart ovoz o'qiydi. Ovoz tili: Sozlamalar.

@@ -153,6 +153,7 @@ dialog .row .btn{flex:1}
   <button class="btn g" id="refAll">↻ Yangi modellarni qidirish</button>
   <input class="fi" id="agKey" type="password" placeholder="API kalit (sk-..., AIza..., gsk_...)" autocomplete="off">
   <button class="btn" id="agAdd">+ Agent qo'shish</button>
+  <button class="btn g" id="puLogin">🔑 Puter akkauntiga kirish (bepul modellar)</button>
   <details><summary>Boshqa OpenAI-mos agent (qo'lda)</summary>
    <input class="fi" id="cName" placeholder="Nomi (masalan: Together)">
    <input class="fi" id="cBase" placeholder="Base URL (https://api.example.com/v1)">
@@ -353,8 +354,13 @@ const keyOf=p=>(cfg.agents||[]).find(a=>a.provider===p);
 function need(p,l){const a=keyOf(p);if(!a)throw new Error(l+" kaliti kerak: 🤖 menyusida qo'shing.");return a}
 async function doImg(S,p,am,bd){
  bd.textContent='🖼 Rasm chizilmoqda…';const{a,m}=S;let u;
- if(a.kind==='free'){const r=await fetch('https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=1024&height=1024&nologo=true&seed='+Math.floor(Math.random()*1e6),{signal:ctrl.signal});if(!r.ok)throw new Error('Pollinations HTTP '+r.status);u=await b2d(await r.blob())}
- else if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const el=await puter.ai.txt2img(p);u=el.src.startsWith('data:')?el.src:await b2d(await(await fetch(el.src)).blob())}
+ if(a.kind==='free'){
+  const pk=keyOf('pollinations'),urls=(pk?['https://gen.pollinations.ai/image/'+encodeURIComponent(p)+'?width=1024&height=1024&key='+encodeURIComponent(pk.key)]:[]).concat(['https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=1024&height=1024&nologo=true&seed='+Math.floor(Math.random()*1e6)]);
+  let r=null;for(const x of urls){try{const q=await fetch(x,{signal:ctrl.signal});if(q.ok){r=q;break}}catch(e){if(e.name==='AbortError')throw e}}
+  if(!r)throw new Error("Pollinations rasm xizmati javob bermadi"+(pk?'':". Bepul kalit oling: enter.pollinations.ai va 🤖 menyusiga qo'ying."));
+  u=await b2d(await r.blob());
+ }
+ else if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const el=await puter.ai.txt2img(p).catch(x=>{throw perr(x)});u=el.src.startsWith('data:')?el.src:await b2d(await(await fetch(el.src)).blob())}
  else{
   const k=a.kind==='ox'?need('openai','OpenAI'):a.kind==='gx'?need('gemini','Gemini'):a;
   const body={model:m.id,prompt:p,n:1};if(/dall-e|imagen/.test(m.id))body.response_format='b64_json';
@@ -368,7 +374,7 @@ async function doVoice(S,text,am,bd){
  const{a,m}=S;bd.textContent='🎙 Ovoz tayyorlanmoqda…';
  if(a.kind==='brw'){speak(text);am.say=text;am.content='🔊 '+text.slice(0,300);return}
  let blob;
- if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const au=await puter.ai.txt2speech(text);blob=await(await fetch(au.src)).blob()}
+ if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const au=await puter.ai.txt2speech(text).catch(x=>{throw perr(x)});blob=await(await fetch(au.src)).blob()}
  else{const k=a.kind==='ox'?need('openai','OpenAI'):a;
   const r=await fetch(k.base+'/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify({model:m.id,input:text.slice(0,4000),voice:'alloy'}),signal:ctrl.signal});
   if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));blob=await r.blob()}
@@ -425,8 +431,8 @@ async function buildOffice(sub,am){
 }
 /* ---------- Agentlar va modellar ---------- */
 const VIRT=[
- {id:'free',name:'Bepul (kalitsiz)',kind:'free',models:[{id:'openai',name:'Pollinations · matn'},{id:'flux',name:'Pollinations · rasm (Flux)',c:'img'}]},
- {id:'puter',name:'Puter (bepul, Puter akkaunti)',kind:'pu',models:[{id:'gpt-4o-mini',name:'GPT-4o mini'},{id:'claude-sonnet-4-5',name:'Claude Sonnet'},{id:'gemini-2.5-flash',name:'Gemini Flash'},{id:'deepseek-chat',name:'DeepSeek Chat'},{id:'deepseek-reasoner',name:'DeepSeek Reasoner'},{id:'img',name:'Puter · rasm',c:'img'},{id:'tts',name:'Puter · ovoz',c:'tts'}]},
+ {id:'free',name:'Pollinations (eski, kalitsiz)',kind:'free',models:[{id:'openai-fast',name:'Pollinations · tez'},{id:'openai',name:'Pollinations · openai'},{id:'mistral',name:'Pollinations · mistral'},{id:'flux',name:'Pollinations · rasm (Flux)',c:'img'}]},
+ {id:'puter',name:'Puter (bepul, Puter akkaunti)',kind:'pu',models:[{id:'gpt-5.4-nano',name:'GPT-5.4 nano'},{id:'claude-sonnet-4-6',name:'Claude Sonnet 4.6'},{id:'deepseek-chat',name:'DeepSeek Chat'},{id:'img',name:'Puter · rasm',c:'img'},{id:'tts',name:'Puter · ovoz',c:'tts'}]},
  {id:'brw',name:'Brauzer',kind:'brw',models:[{id:'speech',name:'Brauzer ovozi (kalitsiz)',c:'tts'}]},
  {id:'ox',name:'OpenAI (kalit kerak)',kind:'ox',models:[{id:'gpt-image-1',name:'gpt-image-1 (rasm)',c:'img'},{id:'dall-e-3',name:'DALL·E 3 (rasm)',c:'img'},{id:'tts-1',name:'TTS-1 (ovoz)',c:'tts'},{id:'sora-2',name:'Sora 2 (video)',c:'vid'}]},
  {id:'gx',name:'Gemini (kalit kerak)',kind:'gx',models:[{id:'imagen-3.0-generate-002',name:'Imagen 3 (rasm)',c:'img'},{id:'veo-3.0-generate-001',name:'Veo 3 (video)',c:'vid'}]}
@@ -439,9 +445,10 @@ const PV={
  xai:{n:'Grok (xAI)',k:'oa',b:'https://api.x.ai/v1',re:/^xai-/},
  openai:{n:'OpenAI (GPT)',k:'oa',b:'https://api.openai.com/v1',re:null},
  deepseek:{n:'DeepSeek',k:'oa',b:'https://api.deepseek.com',re:null},
- mistral:{n:'Mistral',k:'oa',b:'https://api.mistral.ai/v1',re:null}
+ mistral:{n:'Mistral',k:'oa',b:'https://api.mistral.ai/v1',re:null},
+ pollinations:{n:'Pollinations (bepul kalit)',k:'oa',b:'https://gen.pollinations.ai/v1',re:/^sk_/}
 };
-function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtime|audio-preview|whisper|transcribe/i.test(id))return null;if(/dall-e|image|imagen/i.test(id))return'img';if(/tts|speech/i.test(id))return'tts';if(/veo|sora|video/i.test(id))return'vid';return'chat'}
+function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtime|audio-preview|whisper|transcribe/i.test(id))return null;if(/dall-e|image|imagen|flux|seedream|z-image|nanobanana/i.test(id))return'img';if(/tts|speech/i.test(id))return'tts';if(/veo|sora|video|seedance/i.test(id))return'vid';return'chat'}
 const defCfg=()=>({agents:[],skills:[],conns:[],mcps:[],memory:[],shares:{},gcid:'',prompts:[],tasks:[],usage:{},budget:0,prices:'',sys:'',tv:''});
 const allAgents=()=>VIRT.concat(cfg.agents||[]);
 function sel(cat){cat=cat||'chat';for(const ref of[refs[cat],DEF[cat]]){const[i,...r]=(ref||'').split('|'),mid=r.join('|'),a=allAgents().find(x=>x.id===i);if(a)return{a,m:(a.models||[]).find(x=>x.id===mid)||{id:mid,name:mid}}}return null}
@@ -619,8 +626,17 @@ async function run0(a,m,msgs,onTok,signal,extra,search){
  const sysT=[cfg.sys,memText(),extra].filter(Boolean).join('\n\n'),sys=sysT?[{role:'system',content:sysT}]:[];
  if(search&&a.provider==='gemini')return runGemini(a,m,msgs,onTok,signal,sysT);
  msgs=msgs.map(x=>cv(a.kind,x));
- if(a.kind==='free')return sse('https://text.pollinations.ai/openai',{},{model:m.id,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal);
- if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi (internet kerak)');const r=await puter.ai.chat(sys.concat(msgs),{model:m.id,stream:true});for await(const p of r){if(signal.aborted)break;if(p&&p.text)onTok(p.text)}return}
+ if(a.kind==='free'){
+  let last=null;
+  try{
+   for(const mid of[...new Set([m.id,'openai-fast','mistral','openai'])]){
+    try{return await sse('https://text.pollinations.ai/openai',{},{model:mid,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal)}
+    catch(e){if(e.name==='AbortError')throw e;last=e;if(!/HTTP (400|404|422|5\d\d)/.test(e.message))throw e}
+   }
+   throw last;
+  }catch(e){if(e.name==='AbortError')throw e;throw new Error(e.message+" — Pollinations kalitsiz rejimi hozir ishlamayapti. Bepul kalit oling: enter.pollinations.ai, so'ng 🤖 menyusiga qo'ying (sk_...).")}
+ }
+ if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi (internet kerak)');try{const r=await puter.ai.chat(sys.concat(msgs),{model:m.id,stream:true});for await(const p of r){if(signal.aborted)break;if(p&&p.text)onTok(p.text)}}catch(e){throw perr(e)}return}
  if(a.kind==='an')return sse(a.base+'/messages',{'x-api-key':a.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model:m.id,max_tokens:4096,stream:true,system:sysT||undefined,messages:msgs},j=>j.type==='content_block_delta'&&j.delta&&j.delta.text,onTok,signal);
  return sse(a.base+'/chat/completions',{Authorization:'Bearer '+a.key},{model:m.id,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal);
 }
@@ -660,7 +676,7 @@ async function send(){
    if(useC){am.tag+=' · 🔌 konnektor';am.content=await runTools(S.a,S.m,hist,ex,bd,ctrl.signal);bd.innerHTML=md(am.content);trackUse(S.a,S.m,JSON.stringify(hist).length,am.content.length)}else await run(S.a,S.m,hist,t=>{am.content+=t;if(mo==='office')bd.textContent='⏳ Tayyorlanmoqda… ('+am.content.length+' belgi)';else{bd.innerHTML=md(am.content);$('#msgs').scrollTop=1e9}},ctrl.signal,ex,gs);
    if(mo==='office')await buildOffice(sub,am);
   }
- }catch(e){if(e.name!=='AbortError'){am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429/.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err')}}
+ }catch(e0){const e=perr(e0);if(e.name!=='AbortError'){am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429/.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err')}}
  if(am.content||am.imgs||am.docs)c.msgs.push(am);
  if(eng&&am.content&&!am.err)trackUse(S.a,S.m,um.content.length,0);
  busy=false;$('#send').textContent='↑';render();await save();
@@ -718,7 +734,7 @@ async function boot(){
  }
  refs=Object.assign({},DEF,ls.get('refs',{}));mode=ls.get('mode','auto');offSub=ls.get('offSub','pptx');$('#offSub').value=offSub;$('#offSub').style.display=mode==='office'?'block':'none';cur=ls.get('cur',null);if(!chat())cur=chats[0]?chats[0].id:null;
  const c=chat();if(c){c.h=1;if(sb)await hydrate(c)}
- kbLoad();setTimeout(tick,1500);
+ kbLoad();setTimeout(tick,1500);setTimeout(()=>{try{if(window.puter&&puter.auth.isSignedIn())loadPuterModels()}catch(e){}},2500);
  try{navigator.storage&&navigator.storage.persist()}catch(e){}
  render();refreshAll(false);
 }
@@ -1207,6 +1223,24 @@ $('#dpBack').onclick=()=>docList();
 $('#dpLink').onclick=()=>{if(dp)docLink(dp.info.i,dp.info.key)};
 $('#dpTitle').onchange=()=>{if(dp)dp.cl.from('docs').update({title:$('#dpTitle').value}).eq('id',dp.info.i).then(()=>{})};
 $('#dpX').onclick=()=>{docClose();$('#docp').classList.remove('on');if(location.hash.startsWith('#d=')){location.hash='';location.reload()}};
+function perr(e){
+ if(e instanceof Error)return e;
+ const m=e&&(e.message||(e.error&&(e.error.message||(typeof e.error==='string'?e.error:'')))||e.msg||e.code);
+ let j='';try{j=JSON.stringify(e)}catch(x){}
+ return new Error(m?String(m):(j&&j!=='{}'&&j!=='null'?j:"Puter so'rovi bekor qilindi. Puter oynasida 'Continue' ni bosib akkauntga kiring (🤖 menyusida 🔑 tugmasi ham bor)."));
+}
+async function loadPuterModels(){
+ if(!window.puter||!puter.ai||!puter.ai.listModels)return;
+ try{
+  const L=await puter.ai.listModels(),a=VIRT.find(x=>x.id==='puter');
+  const chat=L.map(m=>({id:m.puterId||m.id,name:(m.name||m.id)+(/:free/.test(m.puterId||'')?' · free':''),t:0})).sort((x,y)=>(/free/.test(y.name)?1:0)-(/free/.test(x.name)?1:0));
+  if(chat.length){a.models=a.models.filter(x=>x.c).concat(chat);renderMenu();renderAgents();toast('✓ Puter: '+chat.length+' ta model topildi')}
+ }catch(e){}
+}
+$('#puLogin').onclick=async()=>{
+ if(!window.puter){toast('Puter yuklanmadi (internet kerak)');return}
+ try{await puter.auth.signIn();toast('✓ Puter akkaunti ulandi');loadPuterModels()}catch(e){toast(perr(e).message)}
+};
 $('#offSub').onchange=()=>{offSub=$('#offSub').value;ls.set('offSub',offSub)};
 $('#micBtn').onclick=()=>{
  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
