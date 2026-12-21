@@ -1,0 +1,16 @@
+{
+  "name": "mening-ai-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "sync-web": "node sync.js",
+    "android": "npm run sync-web && npx cap add android || true && npx cap sync android && npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
