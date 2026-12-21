@@ -280,7 +280,7 @@ dialog .row .btn{flex:1}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const DEF={chat:'puter|gpt-5.4-nano',img:'puter|img',tts:'brw|speech',vid:'gx|veo-3.0-generate-001'};
+const DEF={chat:'auto|best',img:'puter|img',tts:'brw|speech',vid:'gx|veo-3.0-generate-001'};
 let P='',sb=null,sess=null,cfg={},chats=[],cur=null,refs={...DEF},mode='auto',offSub='pptx',rec=null,base0='',ctrl=null,busy=false,webOn=false,pend=[];
 const ls={get(k,d){try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}}};
 const gl={get(k,d){try{const v=localStorage.getItem('g:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('g:'+k,JSON.stringify(v))}catch(e){}}};
@@ -449,7 +449,41 @@ const PV={
 function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtime|audio-preview|whisper|transcribe|^gemini-(1\.|2\.|pro\b|ultra\b|exp)|^gpt-3\.5/i.test(id))return null;if(/dall-e|image|imagen|flux|seedream|z-image|nanobanana/i.test(id))return'img';if(/tts|speech/i.test(id))return'tts';if(/veo|sora|video|seedance/i.test(id))return'vid';return'chat'}
 const defCfg=()=>({agents:[],skills:[],conns:[],mcps:[],memory:[],shares:{},gcid:'',prompts:[],tasks:[],usage:{},budget:0,prices:'',bi:{skills:{},tools:{}},sys:'',tv:''});
 const allAgents=()=>VIRT.concat(cfg.agents||[]);
-function sel(cat){cat=cat||'chat';for(const ref of[refs[cat],DEF[cat]]){const[i,...r]=(ref||'').split('|'),mid=r.join('|'),a=allAgents().find(x=>x.id===i);if(a)return{a,m:(a.models||[]).find(x=>x.id===mid)||{id:mid,name:mid}}}return null}
+const AUTO_S={a:{id:'auto',name:'Avto',kind:'auto'},m:{id:'best',name:'✨ Avto'}};
+function pickBest(mo,text,hasImg){
+ const hard=['code','app','office','team'].includes(mo)||(text&&text.length>350)||/masala|tenglama|integral|hosila|isbot|tahlil|kod|algoritm|dastur|sql|python|javascript|arxitektura|reja|taqdimot|excel/i.test(text||'');
+ const list=[];
+ allAgents().forEach(a=>(a.models||[]).filter(m=>(m.c||'chat')==='chat').forEach(m=>{
+  const id=m.id.toLowerCase();let sc=a.key?60:15;
+  if(/gemma/.test(id))sc-=25;
+  if(/preview|exp|3\.6/.test(id))sc-=6;
+  if(hard){
+   if(/pro|sonnet|opus|gpt-5(?!.*nano)|gpt-4o(?!-mini)|carbon|neon|reasoner|\bo[34]\b/.test(id))sc+=40;
+   else if(/3\.8-flash|flash-latest|deepseek-chat|claude|gemini-[34]/.test(id))sc+=30;
+   else if(/flash|nano|mini/.test(id))sc+=18;
+  }else{
+   if(/3\.8-flash|flash-latest/.test(id))sc+=45;
+   else if(/flash-lite|flash|gpt-5\.4-nano|gpt-4o-mini|deepseek-chat/.test(id))sc+=35;
+   else if(/sonnet|pro|gpt-5|gpt-4o|claude/.test(id))sc+=25;
+  }
+  if(hasImg){if(/gemini|gpt-[45]|claude|vision|4o/.test(id))sc+=35;else if(/deepseek/.test(id))sc-=30}
+  list.push({a,m,sc});
+ }));
+ list.sort((x,y)=>y.sc-x.sc);
+ const out=[],seen=new Set();
+ for(const x of list){const k=x.a.id+'|'+x.m.id;if(!seen.has(k)){seen.add(k);out.push({a:x.a,m:x.m})}}
+ return out.length?out:[{a:VIRT[0],m:VIRT[0].models[0]}];
+}
+function sel(cat){
+ cat=cat||'chat';
+ for(const ref of[refs[cat],DEF[cat]]){
+  if(cat==='chat'&&ref==='auto|best')return AUTO_S;
+  const[i,...r]=(ref||'').split('|'),mid=r.join('|'),a=allAgents().find(x=>x.id===i);
+  if(a){const fm=(a.models||[]).find(x=>x.id===mid);if(fm)return{a,m:fm}}
+ }
+ return cat==='chat'?AUTO_S:null;
+}
+function realChat(mo,text,hasImg){const s=sel('chat');return(!s||s.a.kind==='auto')?pickBest(mo||'chat',text||'',!!hasImg)[0]:s}
 async function listModels(kind,base,key){
  if(/generativelanguage\.googleapis\.com/.test(base)){
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key='+encodeURIComponent(key));
@@ -522,6 +556,13 @@ function renderAgents(){
 }
 function renderMenu(){
  const q=($('#mq').value||'').toLowerCase(),box=$('#ml'),cat=CATS[mode];box.innerHTML='';
+ if(cat==='chat'&&(!q||'avto auto eng maqbul'.includes(q))){
+  const b=document.createElement('button');
+  b.className='opt'+(refs.chat==='auto|best'||!refs.chat?' on':'');
+  b.innerHTML='<b>✨ Avto (eng maqbul model)</b><small>Savol turiga qarab eng yaxshi va ishlayotgan modelni o\'zi tanlaydi</small>';
+  b.onclick=()=>{refs.chat='auto|best';ls.set('refs',refs);$('#mq').value='';closeAll();render()};
+  box.appendChild(b);
+ }
  allAgents().forEach(a=>{
   const ms=(a.models||[]).filter(m=>(m.c||'chat')===cat&&(!q||(m.id+' '+m.name).toLowerCase().includes(q))).sort((x,y)=>(y.t||0)-(x.t||0));
   if(!ms.length)return;
@@ -530,7 +571,7 @@ function renderMenu(){
    const b=document.createElement('button'),ref=a.id+'|'+m.id,fresh=m.t&&m.t>Date.now()-14*864e5;
    b.className='opt'+(ref===refs[cat]?' on':'');
    b.innerHTML='<b>'+esc(m.name)+(fresh?'<span class="new">YANGI</span>':'')+'</b><small>'+esc(m.id)+'</small>';
-   b.onclick=()=>{refs[cat]=ref;ls.set('refs',refs);$('#menu').classList.remove('open');render()};
+   b.onclick=()=>{refs[cat]=ref;ls.set('refs',refs);$('#mq').value='';closeAll();render()};
    box.appendChild(b);
   });
   if(!q&&ms.length>30){const n=document.createElement('div');n.className='note';n.style.margin='4px 12px';n.textContent='… yana '+(ms.length-30)+' ta model (qidiruv orqali toping)';box.appendChild(n)}
@@ -663,30 +704,47 @@ async function send(){
  c.msgs.push(um);if(c.msgs.length===1)c.title=(text||(tf[0]&&tf[0].name)||'Rasm').slice(0,40);
  const hasAtt=pend.length>0;pend=[];renderAtts();
  inp.value='';inp.style.height='auto';render();
+ closeAll();
  const det=hasAtt?['chat']:detect(um.content);
  const mo=mode==='auto'?det[0]:mode;let sub=offSub;if(mo==='office'&&det[0]==='office')sub=det[1];
- const chatS=sel('chat')||{a:VIRT[0],m:VIRT[0].models[0]};
+ const curS=sel('chat'),isAuto=!curS||curS.a.kind==='auto';
+ const pool=isAuto?pickBest(mo,um.content,!!(um.imgs&&um.imgs.length)):[curS];
+ const chatS=pool[0];
  let S=chatS,eng=false;
  if(CATS[mo]!=='chat'){const e=sel(CATS[mo]);if(e){S=e;eng=true}}
  if(mo==='video'&&!vidReady(S)){toast("Video kaliti yo'q: ssenariy (storyboard) tayyorlanadi");S=chatS;eng=false}
- const am={role:'assistant',content:'',mode:mo,tag:((MODES.find(x=>x[0]===mo)||['',''])[1])+' · '+S.m.name+' · '+S.a.name};
+ const mkTag=x=>((MODES.find(z=>z[0]===mo)||['',''])[1])+' · '+(isAuto&&!eng?'✨ Avto → ':'')+x.m.name+' · '+x.a.name;
+ const am={role:'assistant',content:'',mode:mo,tag:mkTag(S)};
  const el=addMsg(am),bd=el.querySelector('.b');
  busy=true;$('#send').textContent='■';ctrl=new AbortController();
  const hist=c.msgs.filter(x=>!x.err).map(x=>({role:x.role,content:x.content,imgs:x.imgs,ctx:x.ctx}));
  const gs=webOn&&!eng&&S.a.provider==='gemini';if(gs)am.tag+=' · 🌐 Google';
  if(webOn&&!eng&&!gs){bd.textContent='🌐 Veb-qidiruv…';let st=" · 🌐 natija yo'q";try{const w=await webSearch(um.content);if(w){const h=hist[hist.length-1];h.ctx=w+'\n\n'+(h.ctx||'');st=' · 🌐 veb'}}catch(e){st=' · 🌐 xato'}am.tag+=st;el.querySelector('.tag').textContent=am.tag;bd.textContent=''}
  if(kbOn&&!eng&&kb.length){try{const kr=await kbSearch(um.content);if(kr){const h=hist[hist.length-1];h.ctx=kr+'\n\n'+(h.ctx||'');am.tag+=' · 📚'}}catch(e){}}
- try{
-  if(eng&&mo==='img')await doImg(S,um.content,am,bd);
-  else if(eng&&mo==='voice')await doVoice(S,um.content,am,bd);
-  else if(eng&&mo==='video')await doVideo(S,um.content,am,bd);
-  else if(mo==='team')await doTeam(S,hist,am,bd);
-  else{
-   const ex=[callOn?CALL_SYS:'',skillsText(),mo==='office'?SYS[sub]:mo==='video'?SYS.story:SYS[mo]].filter(Boolean).join('\n\n'),useC=mo==='chat'&&toolList().length>0;
-   if(useC){am.tag+=' · 🔌 konnektor';const nat=S.a.kind==='oa'&&S.a.provider!=='gemini';am.content=await(nat?runTools:runReact)(S.a,S.m,hist,ex,bd,ctrl.signal);bd.innerHTML=md(am.content);if(nat)trackUse(S.a,S.m,JSON.stringify(hist).length,am.content.length)}else await run(S.a,S.m,hist,t=>{am.content+=t;if(mo==='office')bd.textContent='⏳ Tayyorlanmoqda… ('+am.content.length+' belgi)';else{const bx=$('#msgs'),ab=bx.scrollHeight-bx.scrollTop-bx.clientHeight<80;bd.innerHTML=md(am.content);if(ab)bx.scrollTop=bx.scrollHeight}},ctrl.signal,ex,gs);
-   if(mo==='office')await buildOffice(sub,am);
+ const tries=(isAuto&&!eng)?pool.slice(0,3):[S];
+ for(let ti=0;ti<tries.length;ti++){
+  S=tries[ti];
+  if(ti>0){am.tag=mkTag(S);el.querySelector('.tag').textContent=am.tag;bd.textContent='↻ '+S.m.name+' bilan qayta urinilmoqda…'}
+  try{
+   if(eng&&mo==='img')await doImg(S,um.content,am,bd);
+   else if(eng&&mo==='voice')await doVoice(S,um.content,am,bd);
+   else if(eng&&mo==='video')await doVideo(S,um.content,am,bd);
+   else if(mo==='team')await doTeam(S,hist,am,bd);
+   else{
+    const ex=[callOn?CALL_SYS:'',skillsText(),mo==='office'?SYS[sub]:mo==='video'?SYS.story:SYS[mo]].filter(Boolean).join('\n\n'),useC=mo==='chat'&&toolList().length>0;
+    const gs2=webOn&&!eng&&S.a.provider==='gemini';
+    if(useC){am.tag+=' · 🔌 konnektor';const nat=S.a.kind==='oa'&&S.a.provider!=='gemini';am.content=await(nat?runTools:runReact)(S.a,S.m,hist,ex,bd,ctrl.signal);bd.innerHTML=md(am.content);if(nat)trackUse(S.a,S.m,JSON.stringify(hist).length,am.content.length)}else await run(S.a,S.m,hist,t=>{am.content+=t;if(mo==='office')bd.textContent='⏳ Tayyorlanmoqda… ('+am.content.length+' belgi)';else{const bx=$('#msgs'),ab=bx.scrollHeight-bx.scrollTop-bx.clientHeight<80;bd.innerHTML=md(am.content);if(ab)bx.scrollTop=bx.scrollHeight}},ctrl.signal,ex,gs2);
+    if(mo==='office')await buildOffice(sub,am);
+   }
+   break;
+  }catch(e0){
+   const e=perr(e0);
+   if(e.name==='AbortError')break;
+   if(ti<tries.length-1&&!am.content&&/HTTP (404|429|500|502|503)|UNAVAILABLE|overload|high demand/i.test(e.message))continue;
+   am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429/.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err');
+   break;
   }
- }catch(e0){const e=perr(e0);if(e.name!=='AbortError'){am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429/.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err')}}
+ }
  if(am.content||am.imgs||am.docs)c.msgs.push(am);
  if(eng&&am.content&&!am.err)trackUse(S.a,S.m,um.content.length,0);
  busy=false;$('#send').textContent='↑';render();await save();
@@ -742,7 +800,7 @@ async function boot(){
   P='local:';$('#who').textContent='lokal';
   cfg=Object.assign(defCfg(),ls.get('cfg',{}));chats=(await idbGet('chats'))||[];
  }
- refs=Object.assign({},DEF,ls.get('refs',{}));mode=ls.get('mode','auto');offSub=ls.get('offSub','pptx');$('#offSub').value=offSub;$('#offSub').style.display=mode==='office'?'block':'none';cur=ls.get('cur',null);if(!chat())cur=chats[0]?chats[0].id:null;
+ refs=Object.assign({},DEF,ls.get('refs',{}));if(!ls.get('autoMig',0)){refs.chat='auto|best';ls.set('refs',refs);ls.set('autoMig',1)}mode=ls.get('mode','auto');offSub=ls.get('offSub','pptx');$('#offSub').value=offSub;$('#offSub').style.display=mode==='office'?'block':'none';cur=ls.get('cur',null);if(!chat())cur=chats[0]?chats[0].id:null;
  const c=chat();if(c){c.h=1;if(sb)await hydrate(c)}
  kbLoad();setTimeout(tick,1500);setTimeout(()=>{try{if(window.puter&&puter.auth.isSignedIn())loadPuterModels()}catch(e){}},2500);
  try{navigator.storage&&navigator.storage.persist()}catch(e){}
@@ -765,7 +823,9 @@ async function start(){
 $('#send').onclick=send;
 $('#inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!/Mobi|Android/i.test(navigator.userAgent)){e.preventDefault();send()}});
 $('#inp').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'});
-$('#modelBtn').onclick=()=>{renderMenu();$('#menu').classList.toggle('open')};
+$('#modelBtn').onclick=e=>{e.stopPropagation();const o=$('#menu').classList.contains('open');closeAll();if(!o){renderMenu();$('#menu').classList.add('open')}};
+document.addEventListener('click',e=>{const m=$('#menu');if(m.classList.contains('open')&&!m.contains(e.target)&&!$('#modelBtn').contains(e.target))m.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
 $('#mq').oninput=renderMenu;
 $('#menuBtn').onclick=()=>{closeAll();$('#side').classList.add('open');$('#scrim').classList.add('open')};
 $('#agBtn').onclick=()=>{closeAll();$('#agp').classList.add('open');$('#scrim').classList.add('open')};
@@ -942,7 +1002,7 @@ $('#memAdd').onclick=()=>{const v=$('#memIn').value.trim();if(!v)return;(cfg.mem
 async function collect(a,m,msgs,extra,signal,onTok,search){let out='';await run(a,m,msgs,t=>{out+=t;onTok&&onTok(t)},signal,extra,search);return out}
 $('#memGen').onclick=async()=>{
  const c=chat();if(!c||!c.msgs.length){toast('Avval suhbat qiling');return}
- const S=sel('chat')||{a:VIRT[0],m:VIRT[0].models[0]};toast('Xotira tayyorlanmoqda…');
+ const S=realChat('chat','',false);toast('Xotira tayyorlanmoqda…');
  try{
   const tx=c.msgs.slice(-20).map(x=>x.role+': '+(x.content||'').slice(0,600)).join('\n');
   const out=await collect(S.a,S.m,[{role:'user',content:tx}],"Quyidagi suhbatdan foydalanuvchi haqida DOIMIY foydali faktlarni (kasbi, afzalliklari, doimiy talablari) ajratib ol. Ko'pi bilan 5 ta qisqa qator, har biri yangi qatorda, boshqa matn yozma. Maxfiy ma'lumot (parol, karta raqami, kalit) yozma.",new AbortController().signal);
@@ -1109,7 +1169,7 @@ function taskDue(t,now){
  return t.last!==ld(now)&&(now.getHours()*60+now.getMinutes())>=h*60+m;
 }
 async function runTask(t){
- const S=sel('chat')||{a:VIRT[0],m:VIRT[0].models[0]},gem=S.a.provider==='gemini';
+ const S=realChat('chat',t.prompt,false),gem=S.a.provider==='gemini';
  try{
   let ctx='';if(t.web&&!gem){try{ctx=await webSearch(t.prompt)}catch(e){}}
   const out=await collect(S.a,S.m,[{role:'user',content:(ctx?ctx+'\n\n':'')+t.prompt}],[skillsText(),'Bu avtomatik vazifa. Bugungi sana: '+ld()+'.'].filter(Boolean).join('\n\n'),new AbortController().signal,null,!!(t.web&&gem));
@@ -1213,7 +1273,7 @@ async function docJoin(h){
 async function docAI(inst){
  if(!dp)return;const ta=$('#dpTa'),a=ta.selectionStart,b=ta.selectionEnd,hasSel=a!==b,txt=hasSel?ta.value.slice(a,b):ta.value;
  if(!txt.trim()){toast("Matn yo'q");return}
- const S=sel('chat')||{a:VIRT[0],m:VIRT[0].models[0]};toast('AI ishlamoqda…');
+ const S=realChat('chat',txt,false);toast('AI ishlamoqda…');
  try{
   const out=(await collect(S.a,S.m,[{role:'user',content:txt}],inst+" Faqat natijaviy matnni yoz, izoh va sarlavha qo'shma.",new AbortController().signal)).trim();
   dp.bind.set(hasSel?ta.value.slice(0,a)+out+ta.value.slice(b):out);toast('✓ Tayyor');
