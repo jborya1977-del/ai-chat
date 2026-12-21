@@ -8,12 +8,12 @@
 <style>
 :root{
   --bg:#f8f7f3;--panel:#ffffff;--soft:#f2f0e8;--line:#e6e3da;--tx:#18181b;--mu:#6f6e69;
-  --ac:#e5b248;--acd:#fdf4dc;--ac-line:#ecd291;--act:#18181b;--code-bg:#f3f2ec;
+  --ac:#e5b248;--ac-tx:#8c5a00;--acd:#fdf4dc;--ac-line:#ecd291;--act:#18181b;--code-bg:#f3f2ec;
   --err-bg:#fff1f1;--err-line:#f5bcbc;--err-tx:#9f1d1d;--shadow:0 8px 30px rgba(24,24,27,.06)
 }
 :root.dark{
   --bg:#0b0f0c;--panel:#121814;--soft:#18201b;--line:#243028;--tx:#eef2ee;--mu:#94a398;
-  --ac:#e5b248;--acd:#2b2412;--ac-line:#6e5620;--act:#141108;--code-bg:#0a0e0b;
+  --ac:#e5b248;--ac-tx:#e5b248;--acd:#2b2412;--ac-line:#6e5620;--act:#141108;--code-bg:#0a0e0b;
   --err-bg:#2a1212;--err-line:#7a2d2d;--err-tx:#ffb3b3;--shadow:0 12px 36px rgba(0,0,0,.45)
 }
 *{box-sizing:border-box}
@@ -31,8 +31,8 @@ header .t{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap
 .hero{margin:auto;text-align:center;max-width:660px;width:100%;padding:12px 0}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ac-line);background:var(--acd);color:var(--tx);font-size:11.5px;font-weight:600;letter-spacing:.03em;padding:5px 12px;border-radius:99px}
 .hero h2{font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.18;margin:14px 0 8px}
-.hero h2 b{color:#c98a18}
-:root.dark .hero h2 b{color:var(--ac)}
+.hero h2 b{color:var(--ac-tx)}
+a{color:var(--ac-tx)}
 .hero p{color:var(--mu);margin:0 0 22px;font-size:14.5px}
 .sugs{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
 .sugs button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:13.5px;line-height:1.4;color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.03)}
@@ -84,7 +84,7 @@ header .t{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap
 .opt small{color:var(--mu);font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .opt.on{background:var(--acd);border-color:var(--ac-line)}
 .opt .st{background:none;border:0;font-size:16px;padding:2px 4px;color:var(--mu);flex:none}
-.opt .st.on{color:#d99a1e}
+.opt .st.on{color:var(--ac-tx)}
 .mfoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:7px;margin-top:6px;font-size:11.5px;color:var(--mu)}
 @media(max-width:520px){.mbody{flex-direction:column}.mprov{width:100%;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:0 0 6px;overflow-x:auto;overflow-y:hidden}.mprov button{flex:none}}
 .new{background:var(--ac);color:var(--act);border-radius:6px;padding:1px 6px;font-size:10px;margin-left:6px;font-weight:700}
@@ -118,7 +118,7 @@ details input{margin-bottom:6px}
 #auth{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
 .ab{width:100%;max-width:390px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
 .ab>div{display:flex;flex-direction:column;gap:10px}
-.ab h2{margin:0;font-size:26px}.ab h2 b{color:#c98a18}
+.ab h2{margin:0;font-size:26px}.ab h2 b{color:var(--ac-tx)}
 #aErr{color:var(--err-tx);font-size:13px;min-height:16px}
 dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:18px;max-width:480px;width:92%;padding:20px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.22)}
 dialog::backdrop{background:rgba(0,0,0,.4);backdrop-filter:blur(2px)}
@@ -368,8 +368,17 @@ function stopSpeak(){
  if(curSpDone){const fn=curSpDone;curSpDone=null;fn()}
 }
 function pickVoice(){return cfg.voice||'uz-UZ-SardorNeural'}
+const API_OK=/^https?:$/i.test(location.protocol)&&!/github\.io|netlify\.app/i.test(location.hostname);
+async function sbToken(){
+ if(sess&&sess.access_token)return sess.access_token;
+ if(sb){try{const{data}=await sb.auth.getSession();if(data&&data.session){sess=data.session;return sess.access_token}}catch(e){}}
+ return '';
+}
 async function fetchUzTts(text,voice,signal){
- const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:cleanSpeech(text),voice:voice||pickVoice()}),signal});
+ if(!API_OK)throw new Error('TTS API mavjud emas');
+ const tok=await sbToken();
+ if(!tok)throw new Error('TTS uchun kirish kerak');
+ const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({text:cleanSpeech(text),voice:voice||pickVoice()}),signal});
  if(!r.ok)throw new Error('TTS HTTP '+r.status);
  return await r.blob();
 }
@@ -450,16 +459,10 @@ const keyOf=p=>(cfg.agents||[]).find(a=>a.provider===p);
 function need(p,l){const a=keyOf(p);if(!a)throw new Error(l+" kaliti kerak: 🤖 menyusida qo'shing.");return a}
 async function doImg(S,p,am,bd){
  bd.textContent='🖼 Rasm chizilmoqda…';const{a,m}=S;let u;
- if(a.kind==='free'){
-  const pk=keyOf('pollinations'),urls=(pk?['https://gen.pollinations.ai/image/'+encodeURIComponent(p)+'?width=1024&height=1024&key='+encodeURIComponent(pk.key)]:[]).concat(['https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=1024&height=1024&nologo=true&seed='+Math.floor(Math.random()*1e6)]);
-  let r=null;for(const x of urls){try{const q=await fetch(x,{signal:ctrl.signal});if(q.ok){r=q;break}}catch(e){if(e.name==='AbortError')throw e}}
-  if(!r)throw new Error("Pollinations rasm xizmati javob bermadi"+(pk?'':". Bepul kalit oling: enter.pollinations.ai va 🤖 menyusiga qo'ying."));
-  u=await b2d(await r.blob());
- }
- else{
+ {
   const k=a.kind==='ox'?need('openai','OpenAI'):a.kind==='gx'?need('gemini','Gemini'):a;
   const body={model:m.id,prompt:p,n:1};if(/dall-e|imagen/.test(m.id))body.response_format='b64_json';
-  const r=await fetch(k.base+'/images/generations',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify(body),signal:ctrl.signal});
+  const r=await pFetch(k.base+'/images/generations',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify(body),signal:ctrl.signal});
   if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));
   const d=(await r.json()).data[0];u=d.b64_json?'data:image/png;base64,'+d.b64_json:await b2d(await(await fetch(d.url)).blob());
  }
@@ -471,7 +474,7 @@ async function doVoice(S,text,am,bd){
  if(a.kind==='brw'){speak(text);am.say=text;am.content='🔊 '+text.slice(0,300);return}
  let blob;
  const k=a.kind==='ox'?need('openai','OpenAI'):a;
- const r=await fetch(k.base+'/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify({model:m.id,input:text.slice(0,4000),voice:'alloy'}),signal:ctrl.signal});
+ const r=await pFetch(k.base+'/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify({model:m.id,input:text.slice(0,4000),voice:'alloy'}),signal:ctrl.signal});
  if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));blob=await r.blob();
  am.docs=[{name:'ovoz.mp3',blob}];am.content='🔊 '+text.slice(0,300);
 }
@@ -480,13 +483,13 @@ async function doVideo(S,p,am,bd){
  const{a,m}=S;let blob;
  if(a.kind==='ox'||/sora/.test(m.id)){
   const k=a.kind==='ox'?need('openai','OpenAI'):a,H={Authorization:'Bearer '+k.key};
-  const r=await fetch(k.base+'/videos',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({model:m.id,prompt:p}),signal:ctrl.signal});
+  const r=await pFetch(k.base+'/videos',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({model:m.id,prompt:p}),signal:ctrl.signal});
   if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));
   let j=await r.json();
   while(j.status!=='completed'){
    if(j.status==='failed')throw new Error('Video yaratilmadi: '+((j.error&&j.error.message)||''));
    bd.textContent='🎬 Video tayyorlanmoqda… '+(j.progress||0)+'% (bir necha daqiqa)';await sleep(8000);
-   j=await(await fetch(k.base+'/videos/'+j.id,{headers:H,signal:ctrl.signal})).json();
+   j=await(await pFetch(k.base+'/videos/'+j.id,{headers:H,signal:ctrl.signal})).json();
   }
   blob=await(await fetch(k.base+'/videos/'+j.id+'/content',{headers:H})).blob();
  }else{
@@ -540,8 +543,7 @@ const PV={
  openai:{n:'OpenAI (GPT)',k:'oa',b:'https://api.openai.com/v1',re:null},
  deepseek:{n:'DeepSeek',k:'oa',b:'https://api.deepseek.com',re:null},
  mistral:{n:'Mistral',k:'oa',b:'https://api.mistral.ai/v1',re:null},
- openoxai:{n:'OpenOxAI',k:'oa',b:'https://api.openoxai.com/v1',re:null},
- pollinations:{n:'Pollinations (bepul kalit)',k:'oa',b:'https://gen.pollinations.ai/v1',re:/^sk_/}
+ openoxai:{n:'OpenOxAI',k:'oa',b:'https://api.openoxai.com/v1',re:null}
 };
 function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtime|audio-preview|whisper|transcribe|^gemini-(1\.|2\.|pro\b|ultra\b|exp)|^gpt-3\.5/i.test(id))return null;if(/dall-e|image|imagen|flux|seedream|z-image|nanobanana/i.test(id))return'img';if(/tts|speech/i.test(id))return'tts';if(/veo|sora|video|seedance/i.test(id))return'vid';return'chat'}
 const defCfg=()=>({agents:[],skills:[],conns:[],mcps:[],memory:[],shares:{},gcid:'',prompts:[],tasks:[],usage:{},budget:0,prices:'',bi:{skills:{},tools:{}},sys:'',tv:''});
@@ -603,10 +605,13 @@ async function pFetch(url,opts){
  try{return await fetch(url,opts)}
  catch(e){
   if(e&&e.name==='AbortError')throw e;
-  if(!/^https:\/\//i.test(url)||location.protocol==='file:')throw e;
+  if(!API_OK||!/^https:\/\//i.test(url))throw e;
+  const tok=await sbToken();if(!tok)throw e;
   let body=opts.body;
   if(typeof body==='string'){try{body=JSON.parse(body)}catch(x){}}
-  return await fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,method:opts.method||'GET',headers:opts.headers||{},body}),signal:opts.signal});
+  const pr=await fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({url,method:opts.method||'GET',headers:opts.headers||{},body}),signal:opts.signal});
+  if(pr.status===404)throw e;
+  return pr;
  }
 }
 async function listModels(kind,base,key){
@@ -847,16 +852,6 @@ async function run0(a,m,msgs,onTok,signal,extra,search){
  const sysT=[cfg.sys,memText(),extra].filter(Boolean).join('\n\n'),sys=sysT?[{role:'system',content:sysT}]:[];
  if(a.provider==='gemini')return runGemini(a,m,msgs,onTok,signal,sysT,search);
  msgs=msgs.map(x=>cv(a.kind,x));
- if(a.kind==='free'){
-  let last=null;
-  try{
-   for(const mid of[...new Set([m.id,'openai-fast','mistral','openai'])]){
-    try{return await sse('https://text.pollinations.ai/openai',{},{model:mid,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal)}
-    catch(e){if(e.name==='AbortError')throw e;last=e;if(!/HTTP (400|404|422|5\d\d)/.test(e.message))throw e}
-   }
-   throw last;
-  }catch(e){if(e.name==='AbortError')throw e;throw new Error(e.message+" — Pollinations kalitsiz rejimi hozir ishlamayapti. Bepul kalit oling: enter.pollinations.ai, so'ng 🤖 menyusiga qo'ying (sk_...).")}
- }
  if(a.kind==='none')throw new Error("Avval 🤖 Agentlar menyusidan API kalit (masalan, Gemini yoki OpenOxAI) qo'shing.");
  if(a.kind==='an')return sse(a.base+'/messages',{'x-api-key':a.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model:m.id,max_tokens:4096,stream:true,system:sysT||undefined,messages:msgs},j=>j.type==='content_block_delta'&&j.delta&&j.delta.text,onTok,signal);
  return sse(a.base+'/chat/completions',{Authorization:'Bearer '+a.key},{model:m.id,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal);
@@ -944,7 +939,7 @@ async function addFile(f){
 function renderAtts(){const a=$('#atts');a.innerHTML='';pend.forEach((x,i)=>{const d=document.createElement('span');d.className='chip';d.textContent=(x.t==='img'?'🖼 ':'📄 ')+x.name+' ✕';d.onclick=()=>{pend.splice(i,1);renderAtts()};a.appendChild(d)})}
 async function webSearch(q){
  q=q.slice(0,200);let it=[];
- if(cfg.tv){const r=await fetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({api_key:cfg.tv,query:q,max_results:5})});if(!r.ok)throw new Error('tavily '+r.status);const j=await r.json();it=(j.results||[]).map(x=>({t:x.title,u:x.url,c:(x.content||'').slice(0,800)}))}
+ if(cfg.tv){const r=await pFetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({api_key:cfg.tv,query:q,max_results:5})});if(!r.ok)throw new Error('tavily '+r.status);const j=await r.json();it=(j.results||[]).map(x=>({t:x.title,u:x.url,c:(x.content||'').slice(0,800)}))}
  else for(const l of['uz','en']){const r=await fetch('https://'+l+'.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(q)+'&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exchars=1000&format=json&origin=*');const j=await r.json();it=it.concat(Object.values((j.query||{}).pages||{}).map(p=>({t:p.title,u:'https://'+l+'.wikipedia.org/?curid='+p.pageid,c:p.extract||''})));if(it.length>=3)break}
  if(!it.length)return'';
  return'[Veb-qidiruv natijalari]\n'+it.map((x,i)=>(i+1)+'. '+x.t+' ('+x.u+')\n'+x.c).join('\n\n')+'\n[Natijalar oxiri. Shulardan foydalanib javob ber va manbalarni ko\'rsat.]';
@@ -983,7 +978,7 @@ async function start(){
  if(location.hash.startsWith('#s=')&&window.supabase){viewShare(location.hash);return}
  if(location.hash.startsWith('#d=')&&window.supabase){docJoin(location.hash);return}
  let c=gl.get('sb',null);
- if(!c||!c.url||!c.key||c.key==='sb_publishable_e8rLQxkHGIT-7ZSr2COG7A_XgANSdtY'){c=DEF_SB;gl.set('sb',c)}
+ if(!c||!c.url||!c.key){c=DEF_SB;gl.set('sb',c)}
  if(c&&c.url&&c.key){
   if(!window.supabase){toast('Supabase kutubxonasi yuklanmadi (internet kerak). Lokal rejim.');boot();return}
   const nu=c.url.replace(/^(https?:\/\/[^\/]+).*$/,'$1');if(nu!==c.url){c.url=nu;gl.set('sb',c)}
@@ -1001,7 +996,7 @@ $('#modelBtn').onclick=e=>{e.stopPropagation();const o=$('#menu').classList.cont
 $('#menu').addEventListener('click',e=>e.stopPropagation());
 $('#mqX').onclick=e=>{e.stopPropagation();closeAll()};
 function applyTheme(d){document.documentElement.classList.toggle('dark',!!d);$('#thBtn').textContent=d?'☀️':'🌙';const mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.content=d?'#0b0f0c':'#f8f7f3'}
-applyTheme(gl.get('dark',false));
+applyTheme(gl.get('dark',window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));
 $('#thBtn').onclick=()=>{const d=!document.documentElement.classList.contains('dark');gl.set('dark',d);applyTheme(d)};
 document.addEventListener('click',e=>{const m=$('#menu');if(m.classList.contains('open')&&!m.contains(e.target)&&!$('#modelBtn').contains(e.target))m.classList.remove('open')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
@@ -1151,7 +1146,7 @@ async function embed(texts){
  const a=keyOf('openai')||keyOf('gemini');if(!a)return null;
  const model=a.provider==='openai'?'text-embedding-3-small':'gemini-embedding-001',out=[];
  for(let i=0;i<texts.length;i+=64){
-  const r=await fetch(a.base+'/embeddings',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.key},body:JSON.stringify({model,input:texts.slice(i,i+64)})});
+  const r=await pFetch(a.base+'/embeddings',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.key},body:JSON.stringify({model,input:texts.slice(i,i+64)})});
   if(!r.ok)return null;(await r.json()).data.forEach(d=>out.push(d.embedding.map(x=>Math.round(x*1e4)/1e4)));
  }
  return out;
@@ -1490,7 +1485,7 @@ function cands(key){
 }
 function guessProv(t){
  t=String(t).toLowerCase();
- const M=[[/openoxai/,'openoxai'],[/generativelanguage|gemini|google|aistudio|ai\.google/,'gemini'],[/anthropic|claude/,'anthropic'],[/openrouter/,'openrouter'],[/deepseek/,'deepseek'],[/x\.ai|grok|xai/,'xai'],[/groq/,'groq'],[/mistral/,'mistral'],[/pollinations/,'pollinations'],[/openai|chatgpt|gpt/,'openai']];
+ const M=[[/openoxai/,'openoxai'],[/generativelanguage|gemini|google|aistudio|ai\.google/,'gemini'],[/anthropic|claude/,'anthropic'],[/openrouter/,'openrouter'],[/deepseek/,'deepseek'],[/x\.ai|grok|xai/,'xai'],[/groq/,'groq'],[/mistral/,'mistral'],[/openai|chatgpt|gpt/,'openai']];
  for(const[re,id]of M)if(re.test(t))return id;return null;
 }
 $('#agKey').addEventListener('paste',()=>setTimeout(()=>addKey(),80));
@@ -1550,13 +1545,13 @@ const BI_TOOLS=[
  {id:'web',name:'veb_qidiruv',title:'Veb-qidiruv',desc:"Internetdan qidiradi (Tavily kaliti bo'lsa to'liq, bo'lmasa Vikipediya).",props:{query:{type:'string'}},req:['query'],
   run:a=>webSearch(a.query||'').then(x=>x||'Natija topilmadi')},
  {id:'page',name:'sahifa_oqi',title:"Veb-sahifani o'qish",desc:"URL bo'yicha sahifa matnini o'qiydi (r.jina.ai orqali).",props:{url:{type:'string'}},req:['url'],
-  run:async a=>{const u=String(a.url||'');if(!/^https?:\/\//.test(u))throw new Error('URL https:// bilan boshlansin');const r=await fetch('https://r.jina.ai/'+u,{headers:{Accept:'text/plain'}});if(!r.ok)throw new Error('HTTP '+r.status);return(await r.text()).slice(0,8000)}},
+  run:async a=>{const u=String(a.url||'');if(!/^https?:\/\//.test(u))throw new Error('URL https:// bilan boshlansin');const r=await pFetch('https://r.jina.ai/'+u,{headers:{Accept:'text/plain'}});if(!r.ok)throw new Error('HTTP '+r.status);return(await r.text()).slice(0,8000)}},
  {id:'kb',name:'bilimlar_bazasi',title:'Bilimlar bazasi',desc:"Yuklangan hujjatlaringizdan qidiradi.",props:{query:{type:'string'}},req:['query'],
   run:a=>kbSearch(a.query||'').then(x=>x||'Bazada mos parcha topilmadi')},
  {id:'mem',name:'xotiraga_yoz',title:'Xotiraga yozish',desc:"Foydalanuvchi haqidagi doimiy faktni eslab qoladi.",props:{fact:{type:'string'}},req:['fact'],
-  run:async a=>{if(!a.fact)return "Fakt bo'sh";(cfg.memory=cfg.memory||[]).push(String(a.fact).slice(0,300));saveCfg();renderMem();return 'Xotiraga yozildi'}},
+  run:async a=>{const f=String(a.fact||'').slice(0,300).trim();if(!f)return "Fakt bo'sh";if(!confirm("AI xotiraga quyidagi faktni yozmoqchi:\n\n"+f+"\n\nRuxsat berasizmi?"))return 'Foydalanuvchi rad etdi';(cfg.memory=cfg.memory||[]).push(f);saveCfg();renderMem();return 'Xotiraga yozildi'}},
  {id:'js',name:'kod_ishga_tushir',title:'JavaScript ishga tushirish',desc:"JavaScript kodni yopiq muhitda ishlatib, console.log natijasini qaytaradi.",props:{code:{type:'string'}},req:['code'],
-  run:a=>new Promise(ok=>{const o={textContent:''};runCode('js',String(a.code||''),o);const t0=Date.now(),iv=setInterval(()=>{if(/✓ tugadi|Xato:|⏱/.test(o.textContent)||Date.now()-t0>20000){clearInterval(iv);ok(o.textContent.replace('⏳ Ishlamoqda…\n','').slice(0,4000)||"(natija yo'q)")}},200)})}
+  run:a=>new Promise(ok=>{const code=String(a.code||'');if(!confirm("AI quyidagi JavaScript kodni ishga tushirmoqchi:\n\n"+code.slice(0,600)+"\n\nRuxsat berasizmi?")){ok('Foydalanuvchi rad etdi');return}const o={textContent:''};runCode('js',code,o);const t0=Date.now(),iv=setInterval(()=>{if(/✓ tugadi|Xato:|⏱/.test(o.textContent)||Date.now()-t0>20000){clearInterval(iv);ok(o.textContent.replace('⏳ Ishlamoqda…\n','').slice(0,4000)||"(natija yo'q)")}},200)})}
 ];
 function toolList(){
  return toolList0().concat(BI_TOOLS.filter(t=>bi().tools[t.id]).map(t=>({name:t.name,description:t.desc,parameters:{type:'object',properties:t.props,required:t.req||[]},run:a=>t.run(a||{})})));
