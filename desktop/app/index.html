@@ -728,6 +728,7 @@ async function start(){
  const c=gl.get('sb',null);
  if(c&&c.url&&c.key){
   if(!window.supabase){toast('Supabase kutubxonasi yuklanmadi (internet kerak). Lokal rejim.');boot();return}
+  const nu=c.url.replace(/^(https?:\/\/[^\/]+).*$/,'$1');if(nu!==c.url){c.url=nu;gl.set('sb',c)}
   sb=supabase.createClient(c.url,c.key);
   const{data}=await sb.auth.getSession();sess=data.session;
   if(sess)boot();else showAuth('cloud');
@@ -752,7 +753,7 @@ function openSet(){closeAll();$('#sys').value=cfg.sys||'';$('#kTv').value=cfg.tv
 $('#openSet').onclick=openSet;$('#setBtn').onclick=openSet;$('#cancel').onclick=()=>$('#dlg').close();
 $('#save').onclick=async()=>{
  cfg.sys=$('#sys').value.trim();cfg.tv=$('#kTv').value.trim();cfg.lang=$('#lang').value;cfg.gcid=$('#gcid').value.trim();await saveCfg();
- const u=$('#sbU2').value.trim().replace(/\/+$/,''),k=$('#sbK2').value.trim(),g=gl.get('sb',{});
+ const u=$('#sbU2').value.trim().replace(/^(https?:\/\/[^\/]+).*$/,'$1'),k=$('#sbK2').value.trim(),g=gl.get('sb',{});
  $('#dlg').close();
  if(u!==(g.url||'')||k!==(g.key||'')){gl.set('sb',u&&k?{url:u,key:k}:null);location.reload();return}
  render();
@@ -761,7 +762,7 @@ $('#logout').onclick=async()=>{if(sb)await sb.auth.signOut();location.reload()};
 $('#aIn').onclick=()=>authGo(false);$('#aUp').onclick=()=>authGo(true);
 $('#aP').addEventListener('keydown',e=>{if(e.key==='Enter')authGo(false)});
 $('#aChg').onclick=()=>showAuth('setup');
-$('#sbGo').onclick=()=>{const u=$('#sbU').value.trim().replace(/\/+$/,''),k=$('#sbK').value.trim();if(!/^https:\/\/.+/.test(u)||!k){$('#aErr').textContent='URL va kalitni to\'g\'ri kiriting';return}gl.set('sb',{url:u,key:k});location.reload()};
+$('#sbGo').onclick=()=>{const u=$('#sbU').value.trim().replace(/^(https?:\/\/[^\/]+).*$/,'$1'),k=$('#sbK').value.trim();if(!/^https:\/\/.+/.test(u)||!k){$('#aErr').textContent='URL va kalitni to\'g\'ri kiriting';return}gl.set('sb',{url:u,key:k});location.reload()};
 $('#aLocal').onclick=()=>{sb=null;boot()};
 const skillsText=()=>{const t=(cfg.skills||[]).filter(x=>x.on).map(x=>'['+x.name+'] '+x.prompt).join('\n\n');return t?"Quyidagi skill ko'rsatmalariga amal qil:\n"+t:''};
 const conns=()=>(cfg.conns||[]).filter(c=>c.on);
