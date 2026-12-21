@@ -202,7 +202,6 @@ dialog .row .btn{flex:1}
   <button class="btn g" id="refAll">↻ Yangi modellarni qidirish</button>
   <input class="fi" id="agKey" type="password" placeholder="API kalit (sk-..., AIza..., gsk_...)" autocomplete="off">
   <button class="btn" id="agAdd">+ Agent qo'shish</button>
-  <button class="btn g" id="puLogin">🔑 Puter akkauntiga kirish (bepul modellar)</button>
   <details><summary>Boshqa OpenAI-mos agent (qo'lda)</summary>
    <input class="fi" id="cName" placeholder="Nomi (masalan: Together)">
    <input class="fi" id="cBase" placeholder="Base URL (https://api.example.com/v1)">
@@ -324,11 +323,10 @@ dialog .row .btn{flex:1}
  <div class="row"><button class="btn g" id="plX">Yopish</button></div>
 </dialog>
 <dialog id="pv" style="max-width:96%;width:96%;height:90vh;padding:8px"><div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn g" id="pvDl">⬇ Yuklash</button><button class="btn g" id="pvX" style="margin-left:auto">✕ Yopish</button></div><iframe id="pvF" sandbox="allow-scripts allow-modals" style="width:100%;height:calc(100% - 52px);border:0;background:#fff;border-radius:10px"></iframe></dialog>
-<script src="https://js.puter.com/v2/"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const DEF={chat:'auto|best',img:'puter|img',tts:'uz|uz-UZ-SardorNeural',vid:'gx|veo-3.0-generate-001'};
+const DEF={chat:'auto|best',img:'gx|imagen-3.0-generate-002',tts:'uz|uz-UZ-SardorNeural',vid:'gx|veo-3.0-generate-001'};
 let P='',sb=null,sess=null,cfg={},chats=[],cur=null,refs={...DEF},mode='auto',offSub='pptx',rec=null,base0='',ctrl=null,busy=false,webOn=false,pend=[];
 const ls={get(k,d){try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}}};
 const gl={get(k,d){try{const v=localStorage.getItem('g:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('g:'+k,JSON.stringify(v))}catch(e){}}};
@@ -458,7 +456,6 @@ async function doImg(S,p,am,bd){
   if(!r)throw new Error("Pollinations rasm xizmati javob bermadi"+(pk?'':". Bepul kalit oling: enter.pollinations.ai va 🤖 menyusiga qo'ying."));
   u=await b2d(await r.blob());
  }
- else if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const el=await puter.ai.txt2img(p).catch(x=>{throw perr(x)});u=el.src.startsWith('data:')?el.src:await b2d(await(await fetch(el.src)).blob())}
  else{
   const k=a.kind==='ox'?need('openai','OpenAI'):a.kind==='gx'?need('gemini','Gemini'):a;
   const body={model:m.id,prompt:p,n:1};if(/dall-e|imagen/.test(m.id))body.response_format='b64_json';
@@ -473,10 +470,9 @@ async function doVoice(S,text,am,bd){
  if(a.kind==='uz'){const blob=await fetchUzTts(text,m.id,ctrl.signal);am.docs=[{name:(/madina/i.test(m.id)?'madina':'sardor')+'-ovoz.mp3',blob}];am.content='🔊 '+text.slice(0,300);return}
  if(a.kind==='brw'){speak(text);am.say=text;am.content='🔊 '+text.slice(0,300);return}
  let blob;
- if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const au=await puter.ai.txt2speech(text).catch(x=>{throw perr(x)});blob=await(await fetch(au.src)).blob()}
- else{const k=a.kind==='ox'?need('openai','OpenAI'):a;
-  const r=await fetch(k.base+'/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify({model:m.id,input:text.slice(0,4000),voice:'alloy'}),signal:ctrl.signal});
-  if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));blob=await r.blob()}
+ const k=a.kind==='ox'?need('openai','OpenAI'):a;
+ const r=await fetch(k.base+'/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify({model:m.id,input:text.slice(0,4000),voice:'alloy'}),signal:ctrl.signal});
+ if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));blob=await r.blob();
  am.docs=[{name:'ovoz.mp3',blob}];am.content='🔊 '+text.slice(0,300);
 }
 function vidReady(S){if(!S)return false;const k=S.a.kind;if(k==='gx')return!!keyOf('gemini');if(k==='ox')return!!keyOf('openai');return k==='oa'}
@@ -530,7 +526,6 @@ async function buildOffice(sub,am){
 }
 /* ---------- Agentlar va modellar ---------- */
 const VIRT=[
- {id:'puter',name:'Puter (bepul, Puter akkaunti)',kind:'pu',models:[{id:'gpt-5.4-nano',name:'GPT-5.4 nano'},{id:'claude-sonnet-4-6',name:'Claude Sonnet 4.6'},{id:'deepseek-chat',name:'DeepSeek Chat'},{id:'img',name:'Puter · rasm',c:'img'},{id:'tts',name:'Puter · ovoz',c:'tts'}]},
  {id:'uz',name:"O'zbekcha ovoz (Sardor / Madina · bepul)",kind:'uz',models:[{id:'uz-UZ-SardorNeural',name:"Sardor · o'zbekcha (erkak)",c:'tts'},{id:'uz-UZ-MadinaNeural',name:"Madina · o'zbekcha (ayol)",c:'tts'}]},
  {id:'brw',name:'Brauzer',kind:'brw',models:[{id:'speech',name:'Brauzer ovozi (kalitsiz)',c:'tts'}]},
  {id:'ox',name:'OpenAI (kalit kerak)',kind:'ox',models:[{id:'gpt-image-1',name:'gpt-image-1 (rasm)',c:'img'},{id:'dall-e-3',name:'DALL·E 3 (rasm)',c:'img'},{id:'tts-1',name:'TTS-1 (ovoz)',c:'tts'},{id:'sora-2',name:'Sora 2 (video)',c:'vid'}]},
@@ -591,7 +586,7 @@ function pickBest(mo,text,hasImg){
   if(!buck.has(x.b)){buck.add(x.b);out.push({a:x.a,m:x.m})}else rest.push({a:x.a,m:x.m});
  }
  const fin=out.concat(rest);
- return fin.length?fin:[{a:VIRT[0],m:VIRT[0].models[0]}];
+ return fin.length?fin:[{a:{id:'none',name:"Agent yo'q",kind:'none'},m:{id:'none',name:'API kalit kiriting'}}];
 }
 function sel(cat){
  cat=cat||'chat';
@@ -862,7 +857,7 @@ async function run0(a,m,msgs,onTok,signal,extra,search){
    throw last;
   }catch(e){if(e.name==='AbortError')throw e;throw new Error(e.message+" — Pollinations kalitsiz rejimi hozir ishlamayapti. Bepul kalit oling: enter.pollinations.ai, so'ng 🤖 menyusiga qo'ying (sk_...).")}
  }
- if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi (internet kerak)');try{const r=await puter.ai.chat(sys.concat(msgs),{model:m.id,stream:true});for await(const p of r){if(signal.aborted)break;if(p&&p.text)onTok(p.text)}}catch(e){throw perr(e)}return}
+ if(a.kind==='none')throw new Error("Avval 🤖 Agentlar menyusidan API kalit (masalan, Gemini yoki OpenOxAI) qo'shing.");
  if(a.kind==='an')return sse(a.base+'/messages',{'x-api-key':a.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model:m.id,max_tokens:4096,stream:true,system:sysT||undefined,messages:msgs},j=>j.type==='content_block_delta'&&j.delta&&j.delta.text,onTok,signal);
  return sse(a.base+'/chat/completions',{Authorization:'Bearer '+a.key},{model:m.id,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal);
 }
@@ -915,7 +910,7 @@ async function send(){
   }catch(e0){
    const e=perr(e0);
    if(e.name==='AbortError')break;
-   const retryable=/HTTP (400|403|404|429|500|502|503)|quota|exceeded|rate|limit|UNAVAILABLE|overload|high demand|not found|Puter|Failed to fetch|NetworkError|Load failed|Proxy/i.test(e.message);
+   const retryable=/HTTP (400|403|404|429|500|502|503)|quota|exceeded|rate|limit|UNAVAILABLE|overload|high demand|not found|Failed to fetch|NetworkError|Load failed|Proxy/i.test(e.message);
    if(retryable)badM[S.a.id+'|'+S.m.id]=Date.now()+10*60*1000;
    if(ti<tries.length-1&&!am.content&&retryable)continue;
    am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429|quota/i.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err');
@@ -979,7 +974,7 @@ async function boot(){
  }
  refs=Object.assign({},DEF,ls.get('refs',{}));if(!ls.get('autoMig',0)){refs.chat='auto|best';ls.set('refs',refs);ls.set('autoMig',1)}if(!ls.get('ttsMig',0)){refs.tts='uz|uz-UZ-SardorNeural';ls.set('refs',refs);ls.set('ttsMig',1)}mode=ls.get('mode','auto');offSub=ls.get('offSub','pptx');$('#offSub').value=offSub;$('#offSub').style.display=mode==='office'?'block':'none';cur=ls.get('cur',null);if(!chat())cur=chats[0]?chats[0].id:null;
  const c=chat();if(c){c.h=1;if(sb)await hydrate(c)}
- kbLoad();setTimeout(tick,1500);setTimeout(()=>{try{if(window.puter&&puter.auth.isSignedIn())loadPuterModels()}catch(e){}},2500);
+ kbLoad();setTimeout(tick,1500);
  try{navigator.storage&&navigator.storage.persist()}catch(e){}
  render();refreshAll(false);
 }
@@ -1479,20 +1474,8 @@ function perr(e){
  if(e instanceof Error)return e;
  const m=e&&(e.message||(e.error&&(e.error.message||(typeof e.error==='string'?e.error:'')))||e.msg||e.code);
  let j='';try{j=JSON.stringify(e)}catch(x){}
- return new Error(m?String(m):(j&&j!=='{}'&&j!=='null'?j:"Puter so'rovi bekor qilindi. Puter oynasida 'Continue' ni bosib akkauntga kiring (🤖 menyusida 🔑 tugmasi ham bor)."));
+ return new Error(m?String(m):(j&&j!=='{}'&&j!=='null'?j:"Noma'lum xatolik"));
 }
-async function loadPuterModels(){
- if(!window.puter||!puter.ai||!puter.ai.listModels)return;
- try{
-  const L=await puter.ai.listModels(),a=VIRT.find(x=>x.id==='puter');
-  const chat=L.map(m=>({id:m.puterId||m.id,name:(m.name||m.id)+(/:free/.test(m.puterId||'')?' · free':''),t:0})).sort((x,y)=>(/free/.test(y.name)?1:0)-(/free/.test(x.name)?1:0));
-  if(chat.length){a.models=a.models.filter(x=>x.c).concat(chat);renderMenu();renderAgents();toast('✓ Puter: '+chat.length+' ta model topildi')}
- }catch(e){}
-}
-$('#puLogin').onclick=async()=>{
- if(!window.puter){toast('Puter yuklanmadi (internet kerak)');return}
- try{await puter.auth.signIn();toast('✓ Puter akkaunti ulandi');loadPuterModels()}catch(e){toast(perr(e).message)}
-};
 /* ===== Kalitni aniqlash yordamchilari ===== */
 function cands(key){
  const r=[];for(const[k,pv]of Object.entries(PV))if(pv.re&&pv.re.test(key))r.push(k);
