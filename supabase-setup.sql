@@ -133,3 +133,7 @@ alter table public.task_runs enable row level security;  -- siyosatsiz: faqat se
 --     headers := '{"Authorization": "Bearer SERVICE_ROLE_KEY"}'::jsonb
 --   )
 -- $$);
+
+-- Foydalanuvchilarga jadvallar bilan ishlash ruxsati
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.chats, public.settings, public.kb, public.shares, public.docs to authenticated;

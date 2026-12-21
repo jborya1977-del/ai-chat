@@ -280,7 +280,7 @@ dialog .row .btn{flex:1}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const DEF={chat:'free|openai',img:'free|flux',tts:'brw|speech',vid:'gx|veo-3.0-generate-001'};
+const DEF={chat:'puter|gpt-5.4-nano',img:'puter|img',tts:'brw|speech',vid:'gx|veo-3.0-generate-001'};
 let P='',sb=null,sess=null,cfg={},chats=[],cur=null,refs={...DEF},mode='auto',offSub='pptx',rec=null,base0='',ctrl=null,busy=false,webOn=false,pend=[];
 const ls={get(k,d){try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}}};
 const gl={get(k,d){try{const v=localStorage.getItem('g:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('g:'+k,JSON.stringify(v))}catch(e){}}};
@@ -430,7 +430,6 @@ async function buildOffice(sub,am){
 }
 /* ---------- Agentlar va modellar ---------- */
 const VIRT=[
- {id:'free',name:'Pollinations (eski, kalitsiz)',kind:'free',models:[{id:'openai-fast',name:'Pollinations · tez'},{id:'openai',name:'Pollinations · openai'},{id:'mistral',name:'Pollinations · mistral'},{id:'flux',name:'Pollinations · rasm (Flux)',c:'img'}]},
  {id:'puter',name:'Puter (bepul, Puter akkaunti)',kind:'pu',models:[{id:'gpt-5.4-nano',name:'GPT-5.4 nano'},{id:'claude-sonnet-4-6',name:'Claude Sonnet 4.6'},{id:'deepseek-chat',name:'DeepSeek Chat'},{id:'img',name:'Puter · rasm',c:'img'},{id:'tts',name:'Puter · ovoz',c:'tts'}]},
  {id:'brw',name:'Brauzer',kind:'brw',models:[{id:'speech',name:'Brauzer ovozi (kalitsiz)',c:'tts'}]},
  {id:'ox',name:'OpenAI (kalit kerak)',kind:'ox',models:[{id:'gpt-image-1',name:'gpt-image-1 (rasm)',c:'img'},{id:'dall-e-3',name:'DALL·E 3 (rasm)',c:'img'},{id:'tts-1',name:'TTS-1 (ovoz)',c:'tts'},{id:'sora-2',name:'Sora 2 (video)',c:'vid'}]},
@@ -447,7 +446,7 @@ const PV={
  mistral:{n:'Mistral',k:'oa',b:'https://api.mistral.ai/v1',re:null},
  pollinations:{n:'Pollinations (bepul kalit)',k:'oa',b:'https://gen.pollinations.ai/v1',re:/^sk_/}
 };
-function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtime|audio-preview|whisper|transcribe/i.test(id))return null;if(/dall-e|image|imagen|flux|seedream|z-image|nanobanana/i.test(id))return'img';if(/tts|speech/i.test(id))return'tts';if(/veo|sora|video|seedance/i.test(id))return'vid';return'chat'}
+function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtime|audio-preview|whisper|transcribe|^gemini-(1\.|2\.|pro\b|ultra\b|exp)|^gpt-3\.5/i.test(id))return null;if(/dall-e|image|imagen|flux|seedream|z-image|nanobanana/i.test(id))return'img';if(/tts|speech/i.test(id))return'tts';if(/veo|sora|video|seedance/i.test(id))return'vid';return'chat'}
 const defCfg=()=>({agents:[],skills:[],conns:[],mcps:[],memory:[],shares:{},gcid:'',prompts:[],tasks:[],usage:{},budget:0,prices:'',bi:{skills:{},tools:{}},sys:'',tv:''});
 const allAgents=()=>VIRT.concat(cfg.agents||[]);
 function sel(cat){cat=cat||'chat';for(const ref of[refs[cat],DEF[cat]]){const[i,...r]=(ref||'').split('|'),mid=r.join('|'),a=allAgents().find(x=>x.id===i);if(a)return{a,m:(a.models||[]).find(x=>x.id===mid)||{id:mid,name:mid}}}return null}
