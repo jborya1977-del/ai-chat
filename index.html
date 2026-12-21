@@ -978,10 +978,12 @@ async function boot(){
  try{navigator.storage&&navigator.storage.persist()}catch(e){}
  render();refreshAll(false);
 }
+const DEF_SB={url:'https://murfghwkjfjdohlrxmwy.supabase.co',key:'sb_publishable_e8rLQxkHGIT-7ZSr2COG7A_XgANSdtY'};
 async function start(){
  if(location.hash.startsWith('#s=')&&window.supabase){viewShare(location.hash);return}
  if(location.hash.startsWith('#d=')&&window.supabase){docJoin(location.hash);return}
- const c=gl.get('sb',null);
+ let c=gl.get('sb',null);
+ if(!c||!c.url||!c.key){c=DEF_SB;gl.set('sb',c)}
  if(c&&c.url&&c.key){
   if(!window.supabase){toast('Supabase kutubxonasi yuklanmadi (internet kerak). Lokal rejim.');boot();return}
   const nu=c.url.replace(/^(https?:\/\/[^\/]+).*$/,'$1');if(nu!==c.url){c.url=nu;gl.set('sb',c)}
