@@ -264,11 +264,6 @@ dialog .row .btn{flex:1}
    <label class="note"><input type="checkbox" id="tkC"> Faqat serverda ishlasin (Supabase Edge Function)</label>
    <button class="btn g" id="tkAdd" style="width:100%">Qo'shish</button>
   </details>
-  <h3 style="margin:12px 0 0">Sarf va limit</h3>
-  <div class="note" id="usOut"></div>
-  <input class="fi" id="usBud" type="number" min="0" step="0.5" placeholder="Oylik byudjet, $ (0 = cheklovsiz)">
-  <textarea class="fi" id="usPr" rows="3" placeholder="Narxlar ($ / 1M token). Har qatorda: model | kirish | chiqish"></textarea>
-  <button class="btn g" id="usSave">Saqlash</button>
 </aside>
 
 <header>
@@ -771,7 +766,7 @@ function render(){
   box.querySelectorAll('.sugs button').forEach(b=>b.onclick=()=>{$('#inp').value=(b.querySelector('.note')||b).textContent;send()});
  }else c.msgs.forEach(addMsg);
  const s=sel(CATS[mode]);$('#modelName').textContent=s?s.m.name:'Model tanlang';
- renderList();renderMenu();renderAgents();renderModes();renderSkills();renderConns();renderMcps();renderKb();renderMem();renderTasks();renderUsage();renderBuiltin();box.scrollTop=box.scrollHeight;
+ renderList();renderMenu();renderAgents();renderModes();renderSkills();renderConns();renderMcps();renderKb();renderMem();renderTasks();renderBuiltin();box.scrollTop=box.scrollHeight;
 }
 const safeUrl=u=>/^(data:image\/|https?:\/\/|blob:)/i.test(String(u||''))?esc(u):'';
 function addMsg(m){
@@ -851,8 +846,7 @@ function cv(k,x){
  return{role:x.role,content:[{type:'text',text:t}].concat(im.map(u=>({type:'image_url',image_url:{url:u}})))};
 }
 async function run(a,m,msgs,onTok,signal,extra,search){
- let oc=0;const ic=JSON.stringify(msgs.map(x=>(x.ctx||'')+(x.content||''))).length+(cfg.sys||'').length+(extra||'').length;
- try{return await run0(a,m,msgs,t=>{oc+=t.length;onTok(t)},signal,extra,search)}finally{trackUse(a,m,ic,oc)}
+ return await run0(a,m,msgs,onTok,signal,extra,search);
 }
 async function run0(a,m,msgs,onTok,signal,extra,search){
  const sysT=[cfg.sys,memText(),extra].filter(Boolean).join('\n\n'),sys=sysT?[{role:'system',content:sysT}]:[];
@@ -879,7 +873,6 @@ async function send(){
  const mm=text.match(/^eslab qol[:,]?\s+(.+)/i);if(mm){(cfg.memory=cfg.memory||[]).push(mm[1]);saveCfg();renderMem();inp.value='';toast("🧠 Xotiraga qo'shildi");return}
  const sm=text.match(/^\/(\S+)\s*([\s\S]*)$/);
  if(sm){const pp=allPrompts().find(x=>slug(x.title).startsWith(slug(sm[1])));if(pp){const f=fillPrompt(pp.text);if(f!=null){inp.value=f;inp.dispatchEvent(new Event('input'))}return}}
- if(budgetHit()&&!confirm("Oylik byudjet tugadi. Baribir davom etasizmi?"))return;
  if(!chat())newChat();const c=chat();
  const tf=pend.filter(a=>a.t==='txt'),imgs=pend.filter(a=>a.t==='img').map(a=>a.url);
  const um={role:'user',content:text||'Biriktirilgan fayllarni tahlil qil.',imgs:imgs.length?imgs:undefined,files:tf.map(a=>a.name),docs:tf.map(a=>({name:a.name,blob:a.file})),ctx:tf.map(a=>'[Fayl: '+a.name+']\n'+a.text).join('\n\n')};
@@ -915,7 +908,7 @@ async function send(){
    else{
     const ex=[callOn?CALL_SYS:'',skillsText(),mo==='office'?SYS[sub]:mo==='video'?SYS.story:SYS[mo]].filter(Boolean).join('\n\n'),useC=mo==='chat'&&toolList().length>0;
     const gs2=webOn&&!eng&&S.a.provider==='gemini';
-    if(useC){am.tag+=' · 🔌 konnektor';const nat=S.a.kind==='oa'&&S.a.provider!=='gemini';am.content=await(nat?runTools:runReact)(S.a,S.m,hist,ex,bd,ctrl.signal);bd.innerHTML=md(am.content);if(nat)trackUse(S.a,S.m,JSON.stringify(hist).length,am.content.length)}else await run(S.a,S.m,hist,t=>{am.content+=t;if(mo==='office')bd.textContent='⏳ Tayyorlanmoqda… ('+am.content.length+' belgi)';else{const bx=$('#msgs'),ab=bx.scrollHeight-bx.scrollTop-bx.clientHeight<80;bd.innerHTML=md(am.content);if(ab)bx.scrollTop=bx.scrollHeight}},ctrl.signal,ex,gs2);
+    if(useC){am.tag+=' · 🔌 konnektor';const nat=S.a.kind==='oa'&&S.a.provider!=='gemini';am.content=await(nat?runTools:runReact)(S.a,S.m,hist,ex,bd,ctrl.signal);bd.innerHTML=md(am.content)}else await run(S.a,S.m,hist,t=>{am.content+=t;if(mo==='office')bd.textContent='⏳ Tayyorlanmoqda… ('+am.content.length+' belgi)';else{const bx=$('#msgs'),ab=bx.scrollHeight-bx.scrollTop-bx.clientHeight<80;bd.innerHTML=md(am.content);if(ab)bx.scrollTop=bx.scrollHeight}},ctrl.signal,ex,gs2);
     if(mo==='office')await buildOffice(sub,am);
    }
    break;
@@ -930,7 +923,6 @@ async function send(){
   }
  }
  if(am.content||am.imgs||am.docs)c.msgs.push(am);
- if(eng&&am.content&&!am.err)trackUse(S.a,S.m,um.content.length,0);
  busy=false;$('#send').textContent='↑';render();await save();
  if(autoSay&&am.content&&!am.err&&!eng)speak(am.content);
 }
@@ -1319,34 +1311,7 @@ function callStart(){
 function callStop(){callOn=false;mode=callMode;try{rec&&rec.abort()}catch(e){}stopSpeak();$('#call').classList.remove('on');render()}
 $('#callBtn').onclick=callStart;$('#callEnd').onclick=callStop;$('#orb').onclick=()=>stopSpeak();
 
-/* ===== Sarf va limit ===== */
 const ld=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const monthKey=()=>ld().slice(0,7);
-function priceOf(id){const L=(cfg.prices||'').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(q=>q.length>=3&&q[0]);const k=String(id).toLowerCase(),e=L.find(q=>k.includes(q[0].toLowerCase()));return e?[parseFloat(e[1])||0,parseFloat(e[2])||0]:null}
-function monthCost(){const b=(cfg.usage||{})[monthKey()]||{};let c=0;for(const id in b){const pr=priceOf(id);if(pr)c+=b[id].i/1e6*pr[0]+b[id].o/1e6*pr[1]}return c}
-const budgetHit=()=>cfg.budget>0&&monthCost()>=cfg.budget;
-let usT,warned=0;
-function trackUse(a,m,ic,oc){
- const u=(cfg.usage=cfg.usage||{}),b=(u[monthKey()]=u[monthKey()]||{}),id=a.name+'|'+m.id,e=(b[id]=b[id]||{n:0,i:0,o:0});
- e.n++;e.i+=Math.round(ic/4);e.o+=Math.round(oc/4);
- if(!cfg.day||cfg.day.d!==ld())cfg.day={d:ld(),c:{}};cfg.day.c[a.name]=(cfg.day.c[a.name]||0)+1;
- clearTimeout(usT);usT=setTimeout(()=>saveCfg(),3000);
- if(cfg.budget>0){const c=monthCost();if(c>=cfg.budget&&warned<2){warned=2;toast('⚠ Oylik byudjet tugadi ($'+cfg.budget+')')}else if(c>=cfg.budget*.8&&warned<1){warned=1;toast('⚠ Byudjetning 80% ishlatildi')}}
- renderUsage();
-}
-function renderUsage(){
- const fk=n=>n>=1000?(n/1000).toFixed(1)+'K':String(n),b=(cfg.usage||{})[monthKey()]||{};
- let tot=0,ti=0,to=0;
- const rows=Object.entries(b).sort((x,y)=>(y[1].i+y[1].o)-(x[1].i+x[1].o)).map(([id,e])=>{
-  const pr=priceOf(id),c=pr?e.i/1e6*pr[0]+e.o/1e6*pr[1]:null;if(c)tot+=c;ti+=e.i;to+=e.o;
-  return esc(id.replace('|',' · '))+': '+e.n+" so'rov, "+fk(e.i)+' → '+fk(e.o)+(c!=null?' ≈ $'+c.toFixed(3):'');
- });
- const day=cfg.day&&cfg.day.d===ld()?Object.entries(cfg.day.c).map(([n,v])=>esc(n)+': '+v).join(', '):'';
- $('#usOut').innerHTML=(rows.length?rows.join('<br>')+'<br><b>Jami: '+fk(ti)+' kirish, '+fk(to)+' chiqish'+(tot?' ≈ $'+tot.toFixed(2):'')+(cfg.budget>0?' / $'+cfg.budget:'')+'</b>':"Bu oy hali so'rov yo'q")+(day?"<br>Bugun (so'rovlar): "+day:'')+'<br><i>Token soni taxminiy (belgilar ÷ 4). Narxni o\'zingiz kiriting.</i>';
- if(document.activeElement!==$('#usBud'))$('#usBud').value=cfg.budget||'';
- if(document.activeElement!==$('#usPr'))$('#usPr').value=cfg.prices||'';
-}
-$('#usSave').onclick=()=>{cfg.budget=parseFloat($('#usBud').value)||0;cfg.prices=$('#usPr').value;warned=0;saveCfg();renderUsage();toast('✓ Saqlandi')};
 
 /* ===== Prompt kutubxonasi ===== */
 const BUILTIN_PROMPTS=[
