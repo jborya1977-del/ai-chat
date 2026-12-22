@@ -8,12 +8,12 @@
 <style>
 :root{
   --bg:#f8f7f3;--panel:#ffffff;--soft:#f2f0e8;--line:#e6e3da;--tx:#18181b;--mu:#6f6e69;
-  --ac:#e5b248;--acd:#fdf4dc;--ac-line:#ecd291;--act:#18181b;--code-bg:#f3f2ec;
+  --ac:#e5b248;--ac-tx:#8c5a00;--acd:#fdf4dc;--ac-line:#ecd291;--act:#18181b;--code-bg:#f3f2ec;
   --err-bg:#fff1f1;--err-line:#f5bcbc;--err-tx:#9f1d1d;--shadow:0 8px 30px rgba(24,24,27,.06)
 }
 :root.dark{
   --bg:#0b0f0c;--panel:#121814;--soft:#18201b;--line:#243028;--tx:#eef2ee;--mu:#94a398;
-  --ac:#e5b248;--acd:#2b2412;--ac-line:#6e5620;--act:#141108;--code-bg:#0a0e0b;
+  --ac:#e5b248;--ac-tx:#e5b248;--acd:#2b2412;--ac-line:#6e5620;--act:#141108;--code-bg:#0a0e0b;
   --err-bg:#2a1212;--err-line:#7a2d2d;--err-tx:#ffb3b3;--shadow:0 12px 36px rgba(0,0,0,.45)
 }
 *{box-sizing:border-box}
@@ -31,8 +31,8 @@ header .t{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap
 .hero{margin:auto;text-align:center;max-width:660px;width:100%;padding:12px 0}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ac-line);background:var(--acd);color:var(--tx);font-size:11.5px;font-weight:600;letter-spacing:.03em;padding:5px 12px;border-radius:99px}
 .hero h2{font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.18;margin:14px 0 8px}
-.hero h2 b{color:#c98a18}
-:root.dark .hero h2 b{color:var(--ac)}
+.hero h2 b{color:var(--ac-tx)}
+a{color:var(--ac-tx)}
 .hero p{color:var(--mu);margin:0 0 22px;font-size:14.5px}
 .sugs{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
 .sugs button{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px;font-size:13.5px;line-height:1.4;color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.03)}
@@ -84,7 +84,7 @@ header .t{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap
 .opt small{color:var(--mu);font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .opt.on{background:var(--acd);border-color:var(--ac-line)}
 .opt .st{background:none;border:0;font-size:16px;padding:2px 4px;color:var(--mu);flex:none}
-.opt .st.on{color:#d99a1e}
+.opt .st.on{color:var(--ac-tx)}
 .mfoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:7px;margin-top:6px;font-size:11.5px;color:var(--mu)}
 @media(max-width:520px){.mbody{flex-direction:column}.mprov{width:100%;flex-direction:row;border-right:0;border-bottom:1px solid var(--line);padding:0 0 6px;overflow-x:auto;overflow-y:hidden}.mprov button{flex:none}}
 .new{background:var(--ac);color:var(--act);border-radius:6px;padding:1px 6px;font-size:10px;margin-left:6px;font-weight:700}
@@ -118,7 +118,7 @@ details input{margin-bottom:6px}
 #auth{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
 .ab{width:100%;max-width:390px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
 .ab>div{display:flex;flex-direction:column;gap:10px}
-.ab h2{margin:0;font-size:26px}.ab h2 b{color:#c98a18}
+.ab h2{margin:0;font-size:26px}.ab h2 b{color:var(--ac-tx)}
 #aErr{color:var(--err-tx);font-size:13px;min-height:16px}
 dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:18px;max-width:480px;width:92%;padding:20px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.22)}
 dialog::backdrop{background:rgba(0,0,0,.4);backdrop-filter:blur(2px)}
@@ -202,7 +202,6 @@ dialog .row .btn{flex:1}
   <button class="btn g" id="refAll">↻ Yangi modellarni qidirish</button>
   <input class="fi" id="agKey" type="password" placeholder="API kalit (sk-..., AIza..., gsk_...)" autocomplete="off">
   <button class="btn" id="agAdd">+ Agent qo'shish</button>
-  <button class="btn g" id="puLogin">🔑 Puter akkauntiga kirish (bepul modellar)</button>
   <details><summary>Boshqa OpenAI-mos agent (qo'lda)</summary>
    <input class="fi" id="cName" placeholder="Nomi (masalan: Together)">
    <input class="fi" id="cBase" placeholder="Base URL (https://api.example.com/v1)">
@@ -264,11 +263,6 @@ dialog .row .btn{flex:1}
    <label class="note"><input type="checkbox" id="tkC"> Faqat serverda ishlasin (Supabase Edge Function)</label>
    <button class="btn g" id="tkAdd" style="width:100%">Qo'shish</button>
   </details>
-  <h3 style="margin:12px 0 0">Sarf va limit</h3>
-  <div class="note" id="usOut"></div>
-  <input class="fi" id="usBud" type="number" min="0" step="0.5" placeholder="Oylik byudjet, $ (0 = cheklovsiz)">
-  <textarea class="fi" id="usPr" rows="3" placeholder="Narxlar ($ / 1M token). Har qatorda: model | kirish | chiqish"></textarea>
-  <button class="btn g" id="usSave">Saqlash</button>
 </aside>
 
 <header>
@@ -329,11 +323,10 @@ dialog .row .btn{flex:1}
  <div class="row"><button class="btn g" id="plX">Yopish</button></div>
 </dialog>
 <dialog id="pv" style="max-width:96%;width:96%;height:90vh;padding:8px"><div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn g" id="pvDl">⬇ Yuklash</button><button class="btn g" id="pvX" style="margin-left:auto">✕ Yopish</button></div><iframe id="pvF" sandbox="allow-scripts allow-modals" style="width:100%;height:calc(100% - 52px);border:0;background:#fff;border-radius:10px"></iframe></dialog>
-<script src="https://js.puter.com/v2/"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const DEF={chat:'auto|best',img:'puter|img',tts:'uz|uz-UZ-SardorNeural',vid:'gx|veo-3.0-generate-001'};
+const DEF={chat:'auto|best',img:'gx|imagen-3.0-generate-002',tts:'uz|uz-UZ-SardorNeural',vid:'gx|veo-3.0-generate-001'};
 let P='',sb=null,sess=null,cfg={},chats=[],cur=null,refs={...DEF},mode='auto',offSub='pptx',rec=null,base0='',ctrl=null,busy=false,webOn=false,pend=[];
 const ls={get(k,d){try{const v=localStorage.getItem(P+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(P+k,JSON.stringify(v))}catch(e){}}};
 const gl={get(k,d){try{const v=localStorage.getItem('g:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('g:'+k,JSON.stringify(v))}catch(e){}}};
@@ -375,8 +368,17 @@ function stopSpeak(){
  if(curSpDone){const fn=curSpDone;curSpDone=null;fn()}
 }
 function pickVoice(){return cfg.voice||'uz-UZ-SardorNeural'}
+const API_OK=/^https?:$/i.test(location.protocol)&&!/github\.io|netlify\.app/i.test(location.hostname);
+async function sbToken(){
+ if(sess&&sess.access_token)return sess.access_token;
+ if(sb){try{const{data}=await sb.auth.getSession();if(data&&data.session){sess=data.session;return sess.access_token}}catch(e){}}
+ return '';
+}
 async function fetchUzTts(text,voice,signal){
- const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:cleanSpeech(text),voice:voice||pickVoice()}),signal});
+ if(!API_OK)throw new Error('TTS API mavjud emas');
+ const tok=await sbToken();
+ if(!tok)throw new Error('TTS uchun kirish kerak');
+ const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({text:cleanSpeech(text),voice:voice||pickVoice()}),signal});
  if(!r.ok)throw new Error('TTS HTTP '+r.status);
  return await r.blob();
 }
@@ -457,17 +459,10 @@ const keyOf=p=>(cfg.agents||[]).find(a=>a.provider===p);
 function need(p,l){const a=keyOf(p);if(!a)throw new Error(l+" kaliti kerak: 🤖 menyusida qo'shing.");return a}
 async function doImg(S,p,am,bd){
  bd.textContent='🖼 Rasm chizilmoqda…';const{a,m}=S;let u;
- if(a.kind==='free'){
-  const pk=keyOf('pollinations'),urls=(pk?['https://gen.pollinations.ai/image/'+encodeURIComponent(p)+'?width=1024&height=1024&key='+encodeURIComponent(pk.key)]:[]).concat(['https://image.pollinations.ai/prompt/'+encodeURIComponent(p)+'?width=1024&height=1024&nologo=true&seed='+Math.floor(Math.random()*1e6)]);
-  let r=null;for(const x of urls){try{const q=await fetch(x,{signal:ctrl.signal});if(q.ok){r=q;break}}catch(e){if(e.name==='AbortError')throw e}}
-  if(!r)throw new Error("Pollinations rasm xizmati javob bermadi"+(pk?'':". Bepul kalit oling: enter.pollinations.ai va 🤖 menyusiga qo'ying."));
-  u=await b2d(await r.blob());
- }
- else if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const el=await puter.ai.txt2img(p).catch(x=>{throw perr(x)});u=el.src.startsWith('data:')?el.src:await b2d(await(await fetch(el.src)).blob())}
- else{
+ {
   const k=a.kind==='ox'?need('openai','OpenAI'):a.kind==='gx'?need('gemini','Gemini'):a;
   const body={model:m.id,prompt:p,n:1};if(/dall-e|imagen/.test(m.id))body.response_format='b64_json';
-  const r=await fetch(k.base+'/images/generations',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify(body),signal:ctrl.signal});
+  const r=await pFetch(k.base+'/images/generations',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify(body),signal:ctrl.signal});
   if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));
   const d=(await r.json()).data[0];u=d.b64_json?'data:image/png;base64,'+d.b64_json:await b2d(await(await fetch(d.url)).blob());
  }
@@ -478,10 +473,9 @@ async function doVoice(S,text,am,bd){
  if(a.kind==='uz'){const blob=await fetchUzTts(text,m.id,ctrl.signal);am.docs=[{name:(/madina/i.test(m.id)?'madina':'sardor')+'-ovoz.mp3',blob}];am.content='🔊 '+text.slice(0,300);return}
  if(a.kind==='brw'){speak(text);am.say=text;am.content='🔊 '+text.slice(0,300);return}
  let blob;
- if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi');const au=await puter.ai.txt2speech(text).catch(x=>{throw perr(x)});blob=await(await fetch(au.src)).blob()}
- else{const k=a.kind==='ox'?need('openai','OpenAI'):a;
-  const r=await fetch(k.base+'/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify({model:m.id,input:text.slice(0,4000),voice:'alloy'}),signal:ctrl.signal});
-  if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));blob=await r.blob()}
+ const k=a.kind==='ox'?need('openai','OpenAI'):a;
+ const r=await pFetch(k.base+'/audio/speech',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+k.key},body:JSON.stringify({model:m.id,input:text.slice(0,4000),voice:'alloy'}),signal:ctrl.signal});
+ if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));blob=await r.blob();
  am.docs=[{name:'ovoz.mp3',blob}];am.content='🔊 '+text.slice(0,300);
 }
 function vidReady(S){if(!S)return false;const k=S.a.kind;if(k==='gx')return!!keyOf('gemini');if(k==='ox')return!!keyOf('openai');return k==='oa'}
@@ -489,13 +483,13 @@ async function doVideo(S,p,am,bd){
  const{a,m}=S;let blob;
  if(a.kind==='ox'||/sora/.test(m.id)){
   const k=a.kind==='ox'?need('openai','OpenAI'):a,H={Authorization:'Bearer '+k.key};
-  const r=await fetch(k.base+'/videos',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({model:m.id,prompt:p}),signal:ctrl.signal});
+  const r=await pFetch(k.base+'/videos',{method:'POST',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({model:m.id,prompt:p}),signal:ctrl.signal});
   if(!r.ok)throw new Error('HTTP '+r.status+' '+(await r.text()).slice(0,200));
   let j=await r.json();
   while(j.status!=='completed'){
    if(j.status==='failed')throw new Error('Video yaratilmadi: '+((j.error&&j.error.message)||''));
    bd.textContent='🎬 Video tayyorlanmoqda… '+(j.progress||0)+'% (bir necha daqiqa)';await sleep(8000);
-   j=await(await fetch(k.base+'/videos/'+j.id,{headers:H,signal:ctrl.signal})).json();
+   j=await(await pFetch(k.base+'/videos/'+j.id,{headers:H,signal:ctrl.signal})).json();
   }
   blob=await(await fetch(k.base+'/videos/'+j.id+'/content',{headers:H})).blob();
  }else{
@@ -535,7 +529,6 @@ async function buildOffice(sub,am){
 }
 /* ---------- Agentlar va modellar ---------- */
 const VIRT=[
- {id:'puter',name:'Puter (bepul, Puter akkaunti)',kind:'pu',models:[{id:'gpt-5.4-nano',name:'GPT-5.4 nano'},{id:'claude-sonnet-4-6',name:'Claude Sonnet 4.6'},{id:'deepseek-chat',name:'DeepSeek Chat'},{id:'img',name:'Puter · rasm',c:'img'},{id:'tts',name:'Puter · ovoz',c:'tts'}]},
  {id:'uz',name:"O'zbekcha ovoz (Sardor / Madina · bepul)",kind:'uz',models:[{id:'uz-UZ-SardorNeural',name:"Sardor · o'zbekcha (erkak)",c:'tts'},{id:'uz-UZ-MadinaNeural',name:"Madina · o'zbekcha (ayol)",c:'tts'}]},
  {id:'brw',name:'Brauzer',kind:'brw',models:[{id:'speech',name:'Brauzer ovozi (kalitsiz)',c:'tts'}]},
  {id:'ox',name:'OpenAI (kalit kerak)',kind:'ox',models:[{id:'gpt-image-1',name:'gpt-image-1 (rasm)',c:'img'},{id:'dall-e-3',name:'DALL·E 3 (rasm)',c:'img'},{id:'tts-1',name:'TTS-1 (ovoz)',c:'tts'},{id:'sora-2',name:'Sora 2 (video)',c:'vid'}]},
@@ -550,8 +543,7 @@ const PV={
  openai:{n:'OpenAI (GPT)',k:'oa',b:'https://api.openai.com/v1',re:null},
  deepseek:{n:'DeepSeek',k:'oa',b:'https://api.deepseek.com',re:null},
  mistral:{n:'Mistral',k:'oa',b:'https://api.mistral.ai/v1',re:null},
- openoxai:{n:'OpenOxAI',k:'oa',b:'https://api.openoxai.com/v1',re:null},
- pollinations:{n:'Pollinations (bepul kalit)',k:'oa',b:'https://gen.pollinations.ai/v1',re:/^sk_/}
+ openoxai:{n:'OpenOxAI',k:'oa',b:'https://api.openoxai.com/v1',re:null}
 };
 function catOf(id){if(/embed|moderation|rerank|guard|aqa|davinci|babbage|realtime|audio-preview|whisper|transcribe|^gemini-(1\.|2\.|pro\b|ultra\b|exp)|^gpt-3\.5/i.test(id))return null;if(/dall-e|image|imagen|flux|seedream|z-image|nanobanana/i.test(id))return'img';if(/tts|speech/i.test(id))return'tts';if(/veo|sora|video|seedance/i.test(id))return'vid';return'chat'}
 const defCfg=()=>({agents:[],skills:[],conns:[],mcps:[],memory:[],shares:{},gcid:'',prompts:[],tasks:[],usage:{},budget:0,prices:'',bi:{skills:{},tools:{}},sys:'',tv:''});
@@ -596,7 +588,7 @@ function pickBest(mo,text,hasImg){
   if(!buck.has(x.b)){buck.add(x.b);out.push({a:x.a,m:x.m})}else rest.push({a:x.a,m:x.m});
  }
  const fin=out.concat(rest);
- return fin.length?fin:[{a:VIRT[0],m:VIRT[0].models[0]}];
+ return fin.length?fin:[{a:{id:'none',name:"Agent yo'q",kind:'none'},m:{id:'none',name:'API kalit kiriting'}}];
 }
 function sel(cat){
  cat=cat||'chat';
@@ -613,10 +605,13 @@ async function pFetch(url,opts){
  try{return await fetch(url,opts)}
  catch(e){
   if(e&&e.name==='AbortError')throw e;
-  if(!/^https:\/\//i.test(url)||location.protocol==='file:')throw e;
+  if(!API_OK||!/^https:\/\//i.test(url))throw e;
+  const tok=await sbToken();if(!tok)throw e;
   let body=opts.body;
   if(typeof body==='string'){try{body=JSON.parse(body)}catch(x){}}
-  return await fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,method:opts.method||'GET',headers:opts.headers||{},body}),signal:opts.signal});
+  const pr=await fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({url,method:opts.method||'GET',headers:opts.headers||{},body}),signal:opts.signal});
+  if(pr.status===404)throw e;
+  return pr;
  }
 }
 async function listModels(kind,base,key){
@@ -771,7 +766,7 @@ function render(){
   box.querySelectorAll('.sugs button').forEach(b=>b.onclick=()=>{$('#inp').value=(b.querySelector('.note')||b).textContent;send()});
  }else c.msgs.forEach(addMsg);
  const s=sel(CATS[mode]);$('#modelName').textContent=s?s.m.name:'Model tanlang';
- renderList();renderMenu();renderAgents();renderModes();renderSkills();renderConns();renderMcps();renderKb();renderMem();renderTasks();renderUsage();renderBuiltin();box.scrollTop=box.scrollHeight;
+ renderList();renderMenu();renderAgents();renderModes();renderSkills();renderConns();renderMcps();renderKb();renderMem();renderTasks();renderBuiltin();box.scrollTop=box.scrollHeight;
 }
 const safeUrl=u=>/^(data:image\/|https?:\/\/|blob:)/i.test(String(u||''))?esc(u):'';
 function addMsg(m){
@@ -851,24 +846,13 @@ function cv(k,x){
  return{role:x.role,content:[{type:'text',text:t}].concat(im.map(u=>({type:'image_url',image_url:{url:u}})))};
 }
 async function run(a,m,msgs,onTok,signal,extra,search){
- let oc=0;const ic=JSON.stringify(msgs.map(x=>(x.ctx||'')+(x.content||''))).length+(cfg.sys||'').length+(extra||'').length;
- try{return await run0(a,m,msgs,t=>{oc+=t.length;onTok(t)},signal,extra,search)}finally{trackUse(a,m,ic,oc)}
+ return await run0(a,m,msgs,onTok,signal,extra,search);
 }
 async function run0(a,m,msgs,onTok,signal,extra,search){
  const sysT=[cfg.sys,memText(),extra].filter(Boolean).join('\n\n'),sys=sysT?[{role:'system',content:sysT}]:[];
  if(a.provider==='gemini')return runGemini(a,m,msgs,onTok,signal,sysT,search);
  msgs=msgs.map(x=>cv(a.kind,x));
- if(a.kind==='free'){
-  let last=null;
-  try{
-   for(const mid of[...new Set([m.id,'openai-fast','mistral','openai'])]){
-    try{return await sse('https://text.pollinations.ai/openai',{},{model:mid,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal)}
-    catch(e){if(e.name==='AbortError')throw e;last=e;if(!/HTTP (400|404|422|5\d\d)/.test(e.message))throw e}
-   }
-   throw last;
-  }catch(e){if(e.name==='AbortError')throw e;throw new Error(e.message+" — Pollinations kalitsiz rejimi hozir ishlamayapti. Bepul kalit oling: enter.pollinations.ai, so'ng 🤖 menyusiga qo'ying (sk_...).")}
- }
- if(a.kind==='pu'){if(!window.puter)throw new Error('Puter yuklanmadi (internet kerak)');try{const r=await puter.ai.chat(sys.concat(msgs),{model:m.id,stream:true});for await(const p of r){if(signal.aborted)break;if(p&&p.text)onTok(p.text)}}catch(e){throw perr(e)}return}
+ if(a.kind==='none')throw new Error("Avval 🤖 Agentlar menyusidan API kalit (masalan, Gemini yoki OpenOxAI) qo'shing.");
  if(a.kind==='an')return sse(a.base+'/messages',{'x-api-key':a.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},{model:m.id,max_tokens:4096,stream:true,system:sysT||undefined,messages:msgs},j=>j.type==='content_block_delta'&&j.delta&&j.delta.text,onTok,signal);
  return sse(a.base+'/chat/completions',{Authorization:'Bearer '+a.key},{model:m.id,stream:true,messages:sys.concat(msgs)},oaPick,onTok,signal);
 }
@@ -879,7 +863,6 @@ async function send(){
  const mm=text.match(/^eslab qol[:,]?\s+(.+)/i);if(mm){(cfg.memory=cfg.memory||[]).push(mm[1]);saveCfg();renderMem();inp.value='';toast("🧠 Xotiraga qo'shildi");return}
  const sm=text.match(/^\/(\S+)\s*([\s\S]*)$/);
  if(sm){const pp=allPrompts().find(x=>slug(x.title).startsWith(slug(sm[1])));if(pp){const f=fillPrompt(pp.text);if(f!=null){inp.value=f;inp.dispatchEvent(new Event('input'))}return}}
- if(budgetHit()&&!confirm("Oylik byudjet tugadi. Baribir davom etasizmi?"))return;
  if(!chat())newChat();const c=chat();
  const tf=pend.filter(a=>a.t==='txt'),imgs=pend.filter(a=>a.t==='img').map(a=>a.url);
  const um={role:'user',content:text||'Biriktirilgan fayllarni tahlil qil.',imgs:imgs.length?imgs:undefined,files:tf.map(a=>a.name),docs:tf.map(a=>({name:a.name,blob:a.file})),ctx:tf.map(a=>'[Fayl: '+a.name+']\n'+a.text).join('\n\n')};
@@ -915,14 +898,14 @@ async function send(){
    else{
     const ex=[callOn?CALL_SYS:'',skillsText(),mo==='office'?SYS[sub]:mo==='video'?SYS.story:SYS[mo]].filter(Boolean).join('\n\n'),useC=mo==='chat'&&toolList().length>0;
     const gs2=webOn&&!eng&&S.a.provider==='gemini';
-    if(useC){am.tag+=' · 🔌 konnektor';const nat=S.a.kind==='oa'&&S.a.provider!=='gemini';am.content=await(nat?runTools:runReact)(S.a,S.m,hist,ex,bd,ctrl.signal);bd.innerHTML=md(am.content);if(nat)trackUse(S.a,S.m,JSON.stringify(hist).length,am.content.length)}else await run(S.a,S.m,hist,t=>{am.content+=t;if(mo==='office')bd.textContent='⏳ Tayyorlanmoqda… ('+am.content.length+' belgi)';else{const bx=$('#msgs'),ab=bx.scrollHeight-bx.scrollTop-bx.clientHeight<80;bd.innerHTML=md(am.content);if(ab)bx.scrollTop=bx.scrollHeight}},ctrl.signal,ex,gs2);
+    if(useC){am.tag+=' · 🔌 konnektor';const nat=S.a.kind==='oa'&&S.a.provider!=='gemini';am.content=await(nat?runTools:runReact)(S.a,S.m,hist,ex,bd,ctrl.signal);bd.innerHTML=md(am.content)}else await run(S.a,S.m,hist,t=>{am.content+=t;if(mo==='office')bd.textContent='⏳ Tayyorlanmoqda… ('+am.content.length+' belgi)';else{const bx=$('#msgs'),ab=bx.scrollHeight-bx.scrollTop-bx.clientHeight<80;bd.innerHTML=md(am.content);if(ab)bx.scrollTop=bx.scrollHeight}},ctrl.signal,ex,gs2);
     if(mo==='office')await buildOffice(sub,am);
    }
    break;
   }catch(e0){
    const e=perr(e0);
    if(e.name==='AbortError')break;
-   const retryable=/HTTP (400|403|404|429|500|502|503)|quota|exceeded|rate|limit|UNAVAILABLE|overload|high demand|not found|Puter|Failed to fetch|NetworkError|Load failed|Proxy/i.test(e.message);
+   const retryable=/HTTP (400|403|404|429|500|502|503)|quota|exceeded|rate|limit|UNAVAILABLE|overload|high demand|not found|Failed to fetch|NetworkError|Load failed|Proxy/i.test(e.message);
    if(retryable)badM[S.a.id+'|'+S.m.id]=Date.now()+10*60*1000;
    if(ti<tries.length-1&&!am.content&&retryable)continue;
    am.err=!am.content;am.content+=(am.content?'\n\n':'')+'Xatolik: '+e.message+(/HTTP 429|quota/i.test(e.message)?"\n\n⚠ Bepul limit tugagan ko'rinadi (429). Boshqa model/agent tanlang yoki birozdan keyin urinib ko'ring.":'');bd.innerHTML=md(am.content);if(am.err)el.classList.add('err');
@@ -930,7 +913,6 @@ async function send(){
   }
  }
  if(am.content||am.imgs||am.docs)c.msgs.push(am);
- if(eng&&am.content&&!am.err)trackUse(S.a,S.m,um.content.length,0);
  busy=false;$('#send').textContent='↑';render();await save();
  if(autoSay&&am.content&&!am.err&&!eng)speak(am.content);
 }
@@ -957,7 +939,7 @@ async function addFile(f){
 function renderAtts(){const a=$('#atts');a.innerHTML='';pend.forEach((x,i)=>{const d=document.createElement('span');d.className='chip';d.textContent=(x.t==='img'?'🖼 ':'📄 ')+x.name+' ✕';d.onclick=()=>{pend.splice(i,1);renderAtts()};a.appendChild(d)})}
 async function webSearch(q){
  q=q.slice(0,200);let it=[];
- if(cfg.tv){const r=await fetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({api_key:cfg.tv,query:q,max_results:5})});if(!r.ok)throw new Error('tavily '+r.status);const j=await r.json();it=(j.results||[]).map(x=>({t:x.title,u:x.url,c:(x.content||'').slice(0,800)}))}
+ if(cfg.tv){const r=await pFetch('https://api.tavily.com/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({api_key:cfg.tv,query:q,max_results:5})});if(!r.ok)throw new Error('tavily '+r.status);const j=await r.json();it=(j.results||[]).map(x=>({t:x.title,u:x.url,c:(x.content||'').slice(0,800)}))}
  else for(const l of['uz','en']){const r=await fetch('https://'+l+'.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(q)+'&gsrlimit=3&prop=extracts&exintro=1&explaintext=1&exchars=1000&format=json&origin=*');const j=await r.json();it=it.concat(Object.values((j.query||{}).pages||{}).map(p=>({t:p.title,u:'https://'+l+'.wikipedia.org/?curid='+p.pageid,c:p.extract||''})));if(it.length>=3)break}
  if(!it.length)return'';
  return'[Veb-qidiruv natijalari]\n'+it.map((x,i)=>(i+1)+'. '+x.t+' ('+x.u+')\n'+x.c).join('\n\n')+'\n[Natijalar oxiri. Shulardan foydalanib javob ber va manbalarni ko\'rsat.]';
@@ -987,14 +969,16 @@ async function boot(){
  }
  refs=Object.assign({},DEF,ls.get('refs',{}));if(!ls.get('autoMig',0)){refs.chat='auto|best';ls.set('refs',refs);ls.set('autoMig',1)}if(!ls.get('ttsMig',0)){refs.tts='uz|uz-UZ-SardorNeural';ls.set('refs',refs);ls.set('ttsMig',1)}mode=ls.get('mode','auto');offSub=ls.get('offSub','pptx');$('#offSub').value=offSub;$('#offSub').style.display=mode==='office'?'block':'none';cur=ls.get('cur',null);if(!chat())cur=chats[0]?chats[0].id:null;
  const c=chat();if(c){c.h=1;if(sb)await hydrate(c)}
- kbLoad();setTimeout(tick,1500);setTimeout(()=>{try{if(window.puter&&puter.auth.isSignedIn())loadPuterModels()}catch(e){}},2500);
+ kbLoad();setTimeout(tick,1500);
  try{navigator.storage&&navigator.storage.persist()}catch(e){}
  render();refreshAll(false);
 }
+const DEF_SB={url:'https://murfghwkjfjdohlrxmwy.supabase.co',key:'sb_publishable_e8rLQxkHGlT-7ZSr2COG7A_XgANSdtY'};
 async function start(){
  if(location.hash.startsWith('#s=')&&window.supabase){viewShare(location.hash);return}
  if(location.hash.startsWith('#d=')&&window.supabase){docJoin(location.hash);return}
- const c=gl.get('sb',null);
+ let c=gl.get('sb',null);
+ if(!c||!c.url||!c.key){c=DEF_SB;gl.set('sb',c)}
  if(c&&c.url&&c.key){
   if(!window.supabase){toast('Supabase kutubxonasi yuklanmadi (internet kerak). Lokal rejim.');boot();return}
   const nu=c.url.replace(/^(https?:\/\/[^\/]+).*$/,'$1');if(nu!==c.url){c.url=nu;gl.set('sb',c)}
@@ -1012,7 +996,7 @@ $('#modelBtn').onclick=e=>{e.stopPropagation();const o=$('#menu').classList.cont
 $('#menu').addEventListener('click',e=>e.stopPropagation());
 $('#mqX').onclick=e=>{e.stopPropagation();closeAll()};
 function applyTheme(d){document.documentElement.classList.toggle('dark',!!d);$('#thBtn').textContent=d?'☀️':'🌙';const mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.content=d?'#0b0f0c':'#f8f7f3'}
-applyTheme(gl.get('dark',false));
+applyTheme(gl.get('dark',window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));
 $('#thBtn').onclick=()=>{const d=!document.documentElement.classList.contains('dark');gl.set('dark',d);applyTheme(d)};
 document.addEventListener('click',e=>{const m=$('#menu');if(m.classList.contains('open')&&!m.contains(e.target)&&!$('#modelBtn').contains(e.target))m.classList.remove('open')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
@@ -1162,7 +1146,7 @@ async function embed(texts){
  const a=keyOf('openai')||keyOf('gemini');if(!a)return null;
  const model=a.provider==='openai'?'text-embedding-3-small':'gemini-embedding-001',out=[];
  for(let i=0;i<texts.length;i+=64){
-  const r=await fetch(a.base+'/embeddings',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.key},body:JSON.stringify({model,input:texts.slice(i,i+64)})});
+  const r=await pFetch(a.base+'/embeddings',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.key},body:JSON.stringify({model,input:texts.slice(i,i+64)})});
   if(!r.ok)return null;(await r.json()).data.forEach(d=>out.push(d.embedding.map(x=>Math.round(x*1e4)/1e4)));
  }
  return out;
@@ -1319,34 +1303,7 @@ function callStart(){
 function callStop(){callOn=false;mode=callMode;try{rec&&rec.abort()}catch(e){}stopSpeak();$('#call').classList.remove('on');render()}
 $('#callBtn').onclick=callStart;$('#callEnd').onclick=callStop;$('#orb').onclick=()=>stopSpeak();
 
-/* ===== Sarf va limit ===== */
 const ld=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const monthKey=()=>ld().slice(0,7);
-function priceOf(id){const L=(cfg.prices||'').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(q=>q.length>=3&&q[0]);const k=String(id).toLowerCase(),e=L.find(q=>k.includes(q[0].toLowerCase()));return e?[parseFloat(e[1])||0,parseFloat(e[2])||0]:null}
-function monthCost(){const b=(cfg.usage||{})[monthKey()]||{};let c=0;for(const id in b){const pr=priceOf(id);if(pr)c+=b[id].i/1e6*pr[0]+b[id].o/1e6*pr[1]}return c}
-const budgetHit=()=>cfg.budget>0&&monthCost()>=cfg.budget;
-let usT,warned=0;
-function trackUse(a,m,ic,oc){
- const u=(cfg.usage=cfg.usage||{}),b=(u[monthKey()]=u[monthKey()]||{}),id=a.name+'|'+m.id,e=(b[id]=b[id]||{n:0,i:0,o:0});
- e.n++;e.i+=Math.round(ic/4);e.o+=Math.round(oc/4);
- if(!cfg.day||cfg.day.d!==ld())cfg.day={d:ld(),c:{}};cfg.day.c[a.name]=(cfg.day.c[a.name]||0)+1;
- clearTimeout(usT);usT=setTimeout(()=>saveCfg(),3000);
- if(cfg.budget>0){const c=monthCost();if(c>=cfg.budget&&warned<2){warned=2;toast('⚠ Oylik byudjet tugadi ($'+cfg.budget+')')}else if(c>=cfg.budget*.8&&warned<1){warned=1;toast('⚠ Byudjetning 80% ishlatildi')}}
- renderUsage();
-}
-function renderUsage(){
- const fk=n=>n>=1000?(n/1000).toFixed(1)+'K':String(n),b=(cfg.usage||{})[monthKey()]||{};
- let tot=0,ti=0,to=0;
- const rows=Object.entries(b).sort((x,y)=>(y[1].i+y[1].o)-(x[1].i+x[1].o)).map(([id,e])=>{
-  const pr=priceOf(id),c=pr?e.i/1e6*pr[0]+e.o/1e6*pr[1]:null;if(c)tot+=c;ti+=e.i;to+=e.o;
-  return esc(id.replace('|',' · '))+': '+e.n+" so'rov, "+fk(e.i)+' → '+fk(e.o)+(c!=null?' ≈ $'+c.toFixed(3):'');
- });
- const day=cfg.day&&cfg.day.d===ld()?Object.entries(cfg.day.c).map(([n,v])=>esc(n)+': '+v).join(', '):'';
- $('#usOut').innerHTML=(rows.length?rows.join('<br>')+'<br><b>Jami: '+fk(ti)+' kirish, '+fk(to)+' chiqish'+(tot?' ≈ $'+tot.toFixed(2):'')+(cfg.budget>0?' / $'+cfg.budget:'')+'</b>':"Bu oy hali so'rov yo'q")+(day?"<br>Bugun (so'rovlar): "+day:'')+'<br><i>Token soni taxminiy (belgilar ÷ 4). Narxni o\'zingiz kiriting.</i>';
- if(document.activeElement!==$('#usBud'))$('#usBud').value=cfg.budget||'';
- if(document.activeElement!==$('#usPr'))$('#usPr').value=cfg.prices||'';
-}
-$('#usSave').onclick=()=>{cfg.budget=parseFloat($('#usBud').value)||0;cfg.prices=$('#usPr').value;warned=0;saveCfg();renderUsage();toast('✓ Saqlandi')};
 
 /* ===== Prompt kutubxonasi ===== */
 const BUILTIN_PROMPTS=[
@@ -1514,20 +1471,8 @@ function perr(e){
  if(e instanceof Error)return e;
  const m=e&&(e.message||(e.error&&(e.error.message||(typeof e.error==='string'?e.error:'')))||e.msg||e.code);
  let j='';try{j=JSON.stringify(e)}catch(x){}
- return new Error(m?String(m):(j&&j!=='{}'&&j!=='null'?j:"Puter so'rovi bekor qilindi. Puter oynasida 'Continue' ni bosib akkauntga kiring (🤖 menyusida 🔑 tugmasi ham bor)."));
+ return new Error(m?String(m):(j&&j!=='{}'&&j!=='null'?j:"Noma'lum xatolik"));
 }
-async function loadPuterModels(){
- if(!window.puter||!puter.ai||!puter.ai.listModels)return;
- try{
-  const L=await puter.ai.listModels(),a=VIRT.find(x=>x.id==='puter');
-  const chat=L.map(m=>({id:m.puterId||m.id,name:(m.name||m.id)+(/:free/.test(m.puterId||'')?' · free':''),t:0})).sort((x,y)=>(/free/.test(y.name)?1:0)-(/free/.test(x.name)?1:0));
-  if(chat.length){a.models=a.models.filter(x=>x.c).concat(chat);renderMenu();renderAgents();toast('✓ Puter: '+chat.length+' ta model topildi')}
- }catch(e){}
-}
-$('#puLogin').onclick=async()=>{
- if(!window.puter){toast('Puter yuklanmadi (internet kerak)');return}
- try{await puter.auth.signIn();toast('✓ Puter akkaunti ulandi');loadPuterModels()}catch(e){toast(perr(e).message)}
-};
 /* ===== Kalitni aniqlash yordamchilari ===== */
 function cands(key){
  const r=[];for(const[k,pv]of Object.entries(PV))if(pv.re&&pv.re.test(key))r.push(k);
@@ -1540,7 +1485,7 @@ function cands(key){
 }
 function guessProv(t){
  t=String(t).toLowerCase();
- const M=[[/openoxai/,'openoxai'],[/generativelanguage|gemini|google|aistudio|ai\.google/,'gemini'],[/anthropic|claude/,'anthropic'],[/openrouter/,'openrouter'],[/deepseek/,'deepseek'],[/x\.ai|grok|xai/,'xai'],[/groq/,'groq'],[/mistral/,'mistral'],[/pollinations/,'pollinations'],[/openai|chatgpt|gpt/,'openai']];
+ const M=[[/openoxai/,'openoxai'],[/generativelanguage|gemini|google|aistudio|ai\.google/,'gemini'],[/anthropic|claude/,'anthropic'],[/openrouter/,'openrouter'],[/deepseek/,'deepseek'],[/x\.ai|grok|xai/,'xai'],[/groq/,'groq'],[/mistral/,'mistral'],[/openai|chatgpt|gpt/,'openai']];
  for(const[re,id]of M)if(re.test(t))return id;return null;
 }
 $('#agKey').addEventListener('paste',()=>setTimeout(()=>addKey(),80));
@@ -1600,13 +1545,13 @@ const BI_TOOLS=[
  {id:'web',name:'veb_qidiruv',title:'Veb-qidiruv',desc:"Internetdan qidiradi (Tavily kaliti bo'lsa to'liq, bo'lmasa Vikipediya).",props:{query:{type:'string'}},req:['query'],
   run:a=>webSearch(a.query||'').then(x=>x||'Natija topilmadi')},
  {id:'page',name:'sahifa_oqi',title:"Veb-sahifani o'qish",desc:"URL bo'yicha sahifa matnini o'qiydi (r.jina.ai orqali).",props:{url:{type:'string'}},req:['url'],
-  run:async a=>{const u=String(a.url||'');if(!/^https?:\/\//.test(u))throw new Error('URL https:// bilan boshlansin');const r=await fetch('https://r.jina.ai/'+u,{headers:{Accept:'text/plain'}});if(!r.ok)throw new Error('HTTP '+r.status);return(await r.text()).slice(0,8000)}},
+  run:async a=>{const u=String(a.url||'');if(!/^https?:\/\//.test(u))throw new Error('URL https:// bilan boshlansin');const r=await pFetch('https://r.jina.ai/'+u,{headers:{Accept:'text/plain'}});if(!r.ok)throw new Error('HTTP '+r.status);return(await r.text()).slice(0,8000)}},
  {id:'kb',name:'bilimlar_bazasi',title:'Bilimlar bazasi',desc:"Yuklangan hujjatlaringizdan qidiradi.",props:{query:{type:'string'}},req:['query'],
   run:a=>kbSearch(a.query||'').then(x=>x||'Bazada mos parcha topilmadi')},
  {id:'mem',name:'xotiraga_yoz',title:'Xotiraga yozish',desc:"Foydalanuvchi haqidagi doimiy faktni eslab qoladi.",props:{fact:{type:'string'}},req:['fact'],
-  run:async a=>{if(!a.fact)return "Fakt bo'sh";(cfg.memory=cfg.memory||[]).push(String(a.fact).slice(0,300));saveCfg();renderMem();return 'Xotiraga yozildi'}},
+  run:async a=>{const f=String(a.fact||'').slice(0,300).trim();if(!f)return "Fakt bo'sh";if(!confirm("AI xotiraga quyidagi faktni yozmoqchi:\n\n"+f+"\n\nRuxsat berasizmi?"))return 'Foydalanuvchi rad etdi';(cfg.memory=cfg.memory||[]).push(f);saveCfg();renderMem();return 'Xotiraga yozildi'}},
  {id:'js',name:'kod_ishga_tushir',title:'JavaScript ishga tushirish',desc:"JavaScript kodni yopiq muhitda ishlatib, console.log natijasini qaytaradi.",props:{code:{type:'string'}},req:['code'],
-  run:a=>new Promise(ok=>{const o={textContent:''};runCode('js',String(a.code||''),o);const t0=Date.now(),iv=setInterval(()=>{if(/✓ tugadi|Xato:|⏱/.test(o.textContent)||Date.now()-t0>20000){clearInterval(iv);ok(o.textContent.replace('⏳ Ishlamoqda…\n','').slice(0,4000)||"(natija yo'q)")}},200)})}
+  run:a=>new Promise(ok=>{const code=String(a.code||'');if(!confirm("AI quyidagi JavaScript kodni ishga tushirmoqchi:\n\n"+code.slice(0,600)+"\n\nRuxsat berasizmi?")){ok('Foydalanuvchi rad etdi');return}const o={textContent:''};runCode('js',code,o);const t0=Date.now(),iv=setInterval(()=>{if(/✓ tugadi|Xato:|⏱/.test(o.textContent)||Date.now()-t0>20000){clearInterval(iv);ok(o.textContent.replace('⏳ Ishlamoqda…\n','').slice(0,4000)||"(natija yo'q)")}},200)})}
 ];
 function toolList(){
  return toolList0().concat(BI_TOOLS.filter(t=>bi().tools[t.id]).map(t=>({name:t.name,description:t.desc,parameters:{type:'object',properties:t.props,required:t.req||[]},run:a=>t.run(a||{})})));
